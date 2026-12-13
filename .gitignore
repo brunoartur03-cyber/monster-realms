@@ -1,0 +1,15 @@
+# Local credentials and database exports
+.env
+.env.*
+!.env.example
+*.dump
+*.backup
+*.pgdump
+*.sql.gz
+*.dump.gz
+/backups/
+/exports/
+/private/
+/roles.sql
+/data.sql
+/supabase/.temp/
