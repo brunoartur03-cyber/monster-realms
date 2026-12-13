@@ -21,3 +21,10 @@ Objetivo: reconstituir a infraestrutura sem consultar o banco original e preserv
 - O index.html de ~21,7 MB é preservado até refatoração de módulos e assets; a build substitui a configuração e recusa o host original. Testes de execução e deploy ainda pendentes.
 
 Referências: https://supabase.com/docs/guides/database/postgres/row-level-security ; https://supabase.com/docs/guides/auth/social-login/auth-google
+
+## Fallback local sem servidor (adicionado em 13/12/2026)
+- Com Node.js instalado, execute `node foundation/build_local.cjs --check` para verificar a sintaxe dos scripts do HTML gerado.
+- Execute `node foundation/build_local.cjs dist-local` para gerar os arquivos em uma nova pasta. A build não altera index.html original.
+- Teste em origem dedicada: `python -m http.server 8765 --bind 127.0.0.1 --directory dist-local`, acesse http://127.0.0.1:8765/. Nunca hospede na mesma origem da produção: o código legado usa localStorage por origem.
+- O modo local remove o endpoint legado, desliga autenticação, RPC, Realtime, autosave de nuvem e service worker, e aplica CSP connect-src none. O progresso permanece local; exportações são dados não confiáveis, nunca créditos competitivos.
+- O login, o multiplayer, ranking, chat e amigos não funcionam nesta edição. Não é substituto de um backend funcional. O build foi validado estaticamente contra o HTML atual; execução no navegador e testes de gameplay ainda pendentes.
