@@ -5,7 +5,7 @@ create schema mr_private;
 revoke all on schema mr_private from public,anon,authenticated;
 create table mr_private.profiles (
  id uuid primary key references auth.users(id) on delete cascade,
- code text unique not null default upper(replace(gen_random_uuid()::text,'-','')),
+ code text unique not null default upper(left(replace(gen_random_uuid()::text,'-',''),16)),
  nick text not null default 'Jogador' check(char_length(nick) between 1 and 14),
  chr text not null default 'm' check(char_length(chr) between 1 and 64),
  since timestamptz not null default now(),
