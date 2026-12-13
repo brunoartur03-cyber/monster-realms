@@ -1,0 +1,41 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const {configure,validate}=require('./build.cjs');
+const src=fs.readFileSync(path.resolve(__dirname,'../../index.html'),'utf8');
+const url='https://examplebeta.supabase.co', key='sb_publishable_test', origin='https://beta.example';
+const html=configure(src,url,key,origin);
+test('all original inline scripts still parse; original endpoint absent',()=>{
+ assert.ok(validate(html)>0);assert.ok(!html.includes('ftzlgvnrymvvynlgmooi.supabase.co'));assert.ok(html.includes(url));
+});
+test('reject original host, secret key, shared origin and changed marker',()=>{
+ assert.throws(()=>configure(src,'https://ftzlgvnrymvvynlgmooi.supabase.co',key,origin));
+ assert.throws(()=>configure(src,url,'sb_secret_test',origin));
+ assert.throws(()=>configure(src,url,key,'https://example.github.io'));
+ assert.throws(()=>configure(src.replace('<title>Monster Realms</title>','<title>changed</title>'),url,key,origin));
+});
+const block=html.slice(html.indexOf('function mrSafeKey('),html.indexOf('function accErr(e){'));
+function harness(){
+ const map=new Map([['mr_pf1','local'],['mr_auth','TOKEN'],['mr_probe2','probe'],['mr_deck3_S','deck']]);
+ const ACC={u:{id:'A'},rev:0,su:'',saving:false,cl:null};const calls=[];let reply={ok:true,revision:1},row={data:{mr:1,ls:{mr_pf1:'cloud'}},revision:3,updated_at:'now'},reloads=0;
+ const localStorage={get length(){return map.size},key:i=>[...map.keys()][i],getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
+ const ctx=vm.createContext({ACC,localStorage,pfSave(){},accStore(){},location:{reload(){reloads++}},accFetch:async(p,o)=>{calls.push({p,body:JSON.parse(o.body)});return p.endsWith('mr_load_progress')?row:reply}});
+ vm.runInContext(block,ctx);
+ return {ctx,ACC,map,calls,setReply:r=>reply=r,getReloads:()=>reloads};
+}
+test('snapshot excludes auth tokens and probe keys',()=>{
+ const h=harness(),s=h.ctx.accSnap();assert.equal(s.ls.mr_pf1,'local');assert.equal(s.ls.mr_auth,undefined);assert.equal(s.ls.mr_probe2,undefined);
+});
+test('first explicit save activates versioned autosave',async()=>{
+ const h=harness();await h.ctx.accPut();assert.equal(h.ACC.rev,1);assert.equal(h.ACC.su,'A');assert.equal(h.calls[0].body.p_expected,0);
+});
+test('conflict stops autosave and never overwrites local progress',async()=>{
+ const h=harness();h.ACC.rev=1;h.ACC.su='A';h.setReply({ok:false,conflict:true,revision:3});await assert.rejects(h.ctx.accPut(),/Outro aparelho/);
+ assert.equal(h.ACC.rev,1);assert.equal(h.ACC.su,'');assert.equal(h.ACC.cl.rev,3);assert.equal(h.map.get('mr_pf1'),'local');assert.equal(h.calls.length,2);
+});
+test('restore removes stale game keys and retains authentication token',()=>{
+ const h=harness();h.ctx.accApply({mr:1,ls:{mr_pf1:'new'}},3);
+ assert.equal(h.map.get('mr_pf1'),'new');assert.equal(h.map.has('mr_deck3_S'),false);assert.equal(h.map.get('mr_auth'),'TOKEN');assert.equal(h.ACC.rev,3);assert.equal(h.getReloads(),1);
+});
+test('malicious restore and invalid revision fail before changes',()=>{
+ const h=harness();assert.throws(()=>h.ctx.accApply({mr:1,ls:{mr_auth:'evil'}},2));assert.throws(()=>h.ctx.accApply({mr:1,ls:{mr_pf1:'evil'}},0));assert.equal(h.map.get('mr_auth'),'TOKEN');assert.equal(h.map.get('mr_pf1'),'local');
+});
