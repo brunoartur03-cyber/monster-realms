@@ -1,0 +1,42 @@
+name: Foundation rebuild checks
+on:
+  push:
+    branches: [foundation-independent]
+    paths:
+      - 'foundation/rebuild/**'
+      - 'index.html'
+      - '.github/workflows/foundation-rebuild.yml'
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci_only_password
+          POSTGRES_DB: foundation_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: ci_only_password
+      PGDATABASE: foundation_test
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Browser adapter tests (Node)
+        run: node --test foundation/rebuild/test_build.cjs
+      - name: Apply clean schema to disposable PostgreSQL
+        run: |
+          psql -v ON_ERROR_STOP=1 -f foundation/rebuild/ci_auth_mock.sql
+          psql -v ON_ERROR_STOP=1 -f foundation/rebuild/01_schema.sql
+          psql -v ON_ERROR_STOP=1 -f foundation/rebuild/test_schema.sql
