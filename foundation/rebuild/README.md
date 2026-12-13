@@ -1,0 +1,30 @@
+# Monster Realms — Foundation Rebuild v2 (independent beta)
+
+**This is a clean database and cloud adapter reconstruction, not yet a complete production release.** The original game engine, art, cards and offline gameplay are retained in the untouched root index.html. The source is ~21.7 MB; modularizing gameplay is a later task. No original database or inherited SQL is required for this new foundation.
+
+## What is implemented
+- A standalone schema in a private namespace with profiles, versioned saves, bounded previous-save history (up to 19 previous revisions), friendship requests/consent, bans, and separate structures for cards, inventory, wallet, ledger, decks, authoritative matches/actions, seasons, ranking and rewards.
+- Authentication-bound RPCs for personal progress and friends; no direct browser table grants. The cloud snapshot is deliberately untrusted for competitive statistics or economic rewards.
+- Cloud adapter that excludes session tokens, prevents stale saves from overwriting a newer revision, requires first explicit save after login, and restores only permitted game keys. Google OAuth must be configured by the project owner.
+- Competitive play, public chat, and Realtime multiplayer are explicitly disabled until server-side rules, moderation and room authorization are implemented. Table structures for those features are not working game features.
+- The beta must be deployed on a dedicated origin; do not use a subpath of the official site or reuse its localStorage.
+
+## Run tests
+1. On the branch checkout run: `node --test foundation/rebuild/test_build.cjs`.
+2. For disposable PostgreSQL 17 only, run `psql -v ON_ERROR_STOP=1 -f foundation/rebuild/ci_auth_mock.sql`, then `psql -v ON_ERROR_STOP=1 -f foundation/rebuild/01_schema.sql`, then `psql -v ON_ERROR_STOP=1 -f foundation/rebuild/test_schema.sql`. The auth mock is NEVER for a real Supabase project. Tests create fictional accounts and roll back.
+3. The branch CI workflow runs these checks; it does not deploy or access real data.
+4. On a verified new isolated Supabase project, apply **only** 01_schema.sql (do not combine with the earlier foundation or legacy SQL). Verify actual Supabase behavior, advisors, RLS, OAuth, REST RPC and two independent sessions. Confirm backup and recovery before launch.
+
+## Build and deploy beta
+```sh
+node foundation/rebuild/build.cjs https://YOUR_NEW_REF.supabase.co sb_publishable_YOUR_PUBLIC_KEY https://your-dedicated-beta.example dist-rebuild
+```
+Only publish the generated directory to its dedicated origin. Configure the Google OAuth callback and approved redirect at Supabase; do not commit Google secrets, database passwords, service-role keys or player data. The original project's endpoint is refused. Test actual gameplay, mobile browsers, login/logout and recovery before external sharing.
+
+## Known limits
+- At reconstruction time the accessible Supabase project was listed active but both SQL read attempts timed out; no database migrations were applied and no beta deployed.
+- Cloud saves cannot be trusted as currency or inventory. The authoritative rules engine, verified match outcomes, economy transactions, deck validation, multiplayer and moderation are pending. No real account migration, old player history, or tokens were copied.
+- Local progress stays on device after logout, as in the legacy client. Explicit confirmation is required to link it to an account; fully isolated per-account browser storage is still pending.
+- The schema tests use a minimal auth shim; real Supabase integration, mobile browser interaction, and gameplay testing remain necessary. Passing syntax and unit tests is not proof of zero bugs.
+
+References: https://supabase.com/docs/guides/database/postgres/row-level-security ; https://supabase.com/docs/guides/api/securing-your-api ; https://supabase.com/docs/guides/auth/social-login/auth-google
