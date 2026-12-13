@@ -70,6 +70,61 @@ function accApply(d,rev){
  }
  ACC.rev=rev;ACC.su=ACC.u.id;ACC.cl=null;accStore();location.reload();
 }
+
+function mrHistoryOwner(uid){if(!ACC.u||ACC.u.id!==uid||MRStorage.owner!==uid)throw new Error('Conta alterada')}
+async function mrHistoryRestore(revision,expected){
+ if(!ACC.u||ACC.saving)throw new Error('Salvamento ocupado');
+ const uid=ACC.u.id;mrHistoryOwner(uid);
+ if(!Number.isSafeInteger(revision)||!Number.isSafeInteger(expected)||revision<1||revision>=expected)throw new Error('Revisão inválida');
+ ACC.saving=true;
+ try{
+  if(!await accTok())throw new Error('Entre novamente');
+  mrHistoryOwner(uid);
+  const row=await mrCloud('mr_progress_version',{p_revision:revision});mrHistoryOwner(uid);
+  if(!row||row.revision!==revision)throw new Error('Versão indisponível');
+  const d=row.data;
+  if(!d||d.mr!==1||!d.ls||Array.isArray(d.ls)||typeof d.ls!=='object'||Object.keys(d).some(k=>k!=='mr'&&k!=='ls')||Object.keys(d.ls).some(k=>!mrSafeKey(k)||typeof d.ls[k]!=='string'))throw new Error('Versão inválida');
+  ACC.su='';accStore();
+  const result=await mrCloud('mr_save_progress',{p_data:d,p_expected:expected});mrHistoryOwner(uid);
+  if(result&&result.conflict)throw new Error('Outro aparelho alterou o progresso. Reabra o histórico.');
+  if(!result||result.ok!==true||!Number.isSafeInteger(result.revision)||result.revision<expected||result.revision>expected+1)throw new Error('Resposta inválida');
+  accApply(d,result.revision);
+ }finally{ACC.saving=false}
+}
+async function mrHistoryOpen(){
+ if(ACC.busy||ACC.saving||!ACC.u)return;
+ const uid=ACC.u.id;ACC.busy=true;let dialog;
+ try{
+  mrHistoryOwner(uid);if(!await accTok())throw new Error('Entre novamente');mrHistoryOwner(uid);
+  const current=await accGet();mrHistoryOwner(uid);
+  const history=await mrCloud('mr_progress_history',{});mrHistoryOwner(uid);
+  if(!current||!Number.isSafeInteger(current.revision)||current.revision<1||!Array.isArray(history))throw new Error('Não há progresso na nuvem');
+  const entries=history.filter(h=>h&&Number.isSafeInteger(h.revision)&&h.revision>0&&h.revision<current.revision).sort((a,b)=>b.revision-a.revision).slice(0,19);
+  dialog=document.createElement('dialog');if(typeof dialog.showModal!=='function')throw new Error('Atualize o navegador');
+  dialog.setAttribute('aria-label','Histórico de progresso');
+  dialog.style.cssText='box-sizing:border-box;width:min(92vw,420px);max-height:80vh;overflow:auto;background:#19152a;color:#f5efff;border:2px solid #b99955;border-radius:16px;padding:20px;font:15px/1.5 system-ui,sans-serif';
+  const add=(tag,t)=>{const e=document.createElement(tag);e.textContent=t;dialog.appendChild(e);return e};
+  add('h2','Histórico de progresso');
+  add('p','Versão atual: '+current.revision+'. Recuperar substitui o progresso deste aparelho e salva a versão escolhida na nuvem.');
+  const status=add('p',entries.length?'Escolha um salvamento anterior.':'Ainda não há versões anteriores.');status.setAttribute('role','status');
+  const select=add('select','');select.setAttribute('aria-label','Versão anterior');select.style.cssText='width:100%;padding:12px;margin:8px 0;font:inherit';
+  for(const h of entries){const o=document.createElement('option');o.value=String(h.revision);const date=new Date(h.updated_at);o.textContent='Versão '+h.revision+' · '+(Number.isFinite(date.getTime())?date.toLocaleString('pt-BR'):'Data indisponível');select.appendChild(o)}
+  select.disabled=!entries.length;
+  const restore=add('button','Recuperar versão');restore.className='mb';restore.type='button';restore.disabled=!entries.length;
+  const close=add('button','Fechar');close.className='mb alt';close.type='button';close.style.marginLeft='8px';
+  let restoring=false;
+  close.addEventListener('click',()=>dialog.close());
+  dialog.addEventListener('cancel',e=>{if(restoring)e.preventDefault()});
+  dialog.addEventListener('close',()=>{dialog.remove();ACC.busy=false;render()},{once:true});
+  restore.addEventListener('click',async()=>{
+   if(restoring||!confirm('Recuperar a versão '+select.value+'? O progresso local atual será substituído.'))return;
+   restoring=true;restore.disabled=true;close.disabled=true;select.disabled=true;status.textContent='Recuperando...';
+   try{await mrHistoryRestore(Number(select.value),current.revision);status.textContent='Recuperado. Reiniciando...'}
+   catch(e){status.textContent='Falha: '+(e.message||'Erro')+'. Confira seu progresso antes de salvar novamente.';restoring=false;close.disabled=false}
+  });
+  document.body.appendChild(dialog);dialog.showModal();
+ }catch(e){if(dialog)dialog.remove();ACC.busy=false;ACC.m='Histórico: '+(e.message||'Erro');render()}
+}
 `+html.slice(snapEnd);
  once("function accErr(e){","function accErr(e){if(e&&e.code==='conflict')return e.message; ");
  once(" const row=await accGet();if(!row){await accPut();ACC.m='Conta conectada! Seu progresso agora fica salvo na nuvem.'}\n else{ACC.cl={t:row.updated_at,d:row.data};ACC.m='Esta conta já tem progresso salvo. Escolha qual quer usar.'}}",
@@ -79,7 +134,8 @@ function accApply(d,rev){
  once("const d=ACC.cl.d;ACC.busy=false;return accApply(d)","const d=ACC.cl.d,rev=ACC.cl.rev;ACC.busy=false;return accApply(d,rev)");
  once("if(k==='accKeep'){await accPut();","if(k==='accKeep'){if(ACC.cl)ACC.rev=ACC.cl.rev;await accPut();");
  once("return accApply(row.data)","return accApply(row.data,row.revision)");
- once("function accHtml(){const esc=","function accHtml(){const esc=");
+ once("async function accAct(k){if(ACC.busy)return;","async function accAct(k){if(k==='accHistory')return mrHistoryOpen();if(ACC.busy)return;");
+ once("function accHtml(){const esc=","function accHtml(){return accHtmlBase()+(ACC.u?'<div class=\"nickrow\"><button class=\"mb alt\" data-k=\"accHistory\" '+(ACC.busy?'disabled':'')+'>Histórico de progresso</button></div>':'')}function accHtmlBase(){const esc=");
  once("Escolha abaixo qual progresso usar","Confira a conta e o progresso antes de salvar. O progresso local pode ser de outra pessoa neste aparelho.");
  once("async function rpc(fn,args,anon){","async function rpc(fn,args,anon){if(!['mr_me','mr_friends_list','mr_profile','mr_friend_add','mr_friend_add_id','mr_friend_answer'].includes(fn)){const e=new Error('Função indisponível neste beta até validação de segurança.');e.code='disabled';throw e} ");
  once("function rkMsgErr(e){","function rkMsgErr(e){if(e&&e.code==='disabled')return e.message; ");
