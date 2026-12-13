@@ -1,4 +1,18 @@
 'use strict';
+
+// The namespace is immutable for the lifetime of the page. Switching accounts requires reload.
+function makeStorage(disk, session){
+ const authKey='mr_beta_auth_v2';
+ let uid='guest';
+ try{const a=JSON.parse(session.getItem(authKey)||'null');if(a&&a.u&&/^[0-9a-f-]{36}$/i.test(a.u.id))uid=a.u.id.toLowerCase()}catch(e){}
+ const prefix='mr_beta_v2:'+uid+':';
+ const keys=()=>{const out=[];for(let i=0;i<disk.length;i++){const k=disk.key(i);if(k&&k.startsWith(prefix))out.push(k.slice(prefix.length))}return out};
+ return Object.freeze({owner:uid,get length(){return keys().length},key(i){return keys()[i]??null},
+ getItem(k){return k==='mr_auth'?session.getItem(authKey):disk.getItem(prefix+k)},
+ setItem(k,v){if(k==='mr_auth')session.setItem(authKey,v);else disk.setItem(prefix+k,v)},
+ removeItem(k){if(k==='mr_auth')session.removeItem(authKey);else disk.removeItem(prefix+k)}
+ });
+}
 function configure(html,url,key,origin){
  if(!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url)||url.includes('ftzlgvnrymvvynlgmooi'))throw Error('Use a different Supabase project');
  if(!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key))throw Error('Only public publishable keys');
@@ -72,6 +86,20 @@ function accApply(d,rev){
  once("function soErr(e){","function soErr(e){if(e&&e.code==='disabled')return e.message; ");
  once("async function netJoin(name,meta,on){","async function netJoin(name,meta,on){throw new Error('Multiplayer indisponível neste beta'); ");
  once("async function sbReq(path,opt){","async function sbReq(path,opt){throw new Error('API legada desativada'); ");
+
+ // Never let a newly authenticated account use the old page's in-memory PF/decks.
+ once("ACC.at=q.get('access_token');","ACC.u=null;ACC.rev=0;ACC.cl=null;ACC.at=q.get('access_token');");
+ once("accStore();\n if(!PF.nick&&ACC.u.name)","accStore();if(MRStorage.owner!==ACC.u.id){location.reload();return}\n if(!PF.nick&&ACC.u.name)");
+ once("if(ok){try{const u=await accFetch('/auth/v1/user');if(!u||u.id!==ACC.u.id){accClear();ACC.m='Entre novamente.';render()}}catch(e){ACC.su='';accStore()}}else if(!ACC.u)render()}}","if(ok){try{const u=await accFetch('/auth/v1/user');if(!u||u.id!==ACC.u.id||MRStorage.owner!==u.id){accClear();return}if(ACC.rev===0){const row=await accGet();if(row)ACC.cl={t:row.updated_at,d:row.data,rev:row.revision};ACC.m=row?'Escolha o progresso desta conta.':'Conta conectada. Confira seu progresso antes de salvar.';render()}}catch(e){ACC.su='';accStore()}}else if(!ACC.u)render()}}");
+ once("if(!ACC.u||ACC.saving)throw new Error('Save ocupado');","if(!ACC.u||ACC.saving)throw new Error('Save ocupado');if(MRStorage.owner!==ACC.u.id)throw new Error('Conta local diferente');");
+ once("if(!ACC.u||!d||d.mr!==1","if(!ACC.u||MRStorage.owner!==ACC.u.id||!d||d.mr!==1");
+ once("catch(e){}}\nfunction mrSafeKey","catch(e){}location.reload()}\nfunction mrSafeKey");
+ once("ACC.m='Você saiu da conta. O progresso continua neste aparelho.';return render()","return");
+ once("Confira a conta e o progresso antes de salvar. O progresso local pode ser de outra pessoa neste aparelho.","Progresso local separado por conta. Confira antes de salvar.");
+ // Rewrite only inline scripts; bootstrap before any local reads.
+ html=html.replace(/<script>([\s\S]*?)<\/script>/gi,(_,code)=>'<script>'+code.replace(/\blocalStorage\b/g,'MRStorage')+'</script>');
+ const boot='<script>const MRStorage=('+makeStorage.toString()+')(window.localStorage,window.sessionStorage);</script>';
+ html=html.replace(/<script>/i,boot+'<script>');
  if(/ftzlgvnrymvvynlgmooi\.supabase\.co/.test(html))throw Error('Legacy host remaining');
  return html;
 }
@@ -83,4 +111,4 @@ function validate(html){
  if(!count)throw Error('No scripts found');return count;
 }
 function main(){const fs=require('node:fs'),path=require('node:path');const [url,key,origin,out]=process.argv.slice(2);if(!url||!key||!origin||!out)throw Error('Usage: node build.cjs URL PUBLISHABLE_KEY ORIGIN OUTPUT');const root=path.resolve(__dirname,'../..');const target=path.resolve(out);if(fs.existsSync(target))throw Error('Output must not exist');const html=configure(fs.readFileSync(path.join(root,'index.html'),'utf8'),url,key,origin);const count=validate(html);const assets=['icon-192.png','apple-touch-icon.png','manifest.webmanifest'];for(const f of assets)if(!fs.existsSync(path.join(root,f)))throw Error('Missing '+f);fs.mkdirSync(target,{recursive:true});fs.writeFileSync(path.join(target,'index.html'),html);for(const f of assets)fs.copyFileSync(path.join(root,f),path.join(target,f));if(fs.existsSync(path.join(root,'icon-512.png')))fs.copyFileSync(path.join(root,'icon-512.png'),path.join(target,'icon-512.png'));const manifest=JSON.parse(fs.readFileSync(path.join(target,'manifest.webmanifest'),'utf8'));manifest.name='Monster Realms Foundation Rebuild';manifest.short_name='MR Rebuild';fs.writeFileSync(path.join(target,'manifest.webmanifest'),JSON.stringify(manifest,null,2));console.log('Build completed; '+count+' scripts parsed. NOT deployed.');}
-module.exports={configure,validate};if(require.main===module)main();
+module.exports={configure,validate,makeStorage};if(require.main===module)main();
