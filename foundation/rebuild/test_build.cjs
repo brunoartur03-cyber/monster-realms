@@ -18,7 +18,7 @@ function harness(){
  const map=new Map([['mr_pf1','local'],['mr_auth','TOKEN'],['mr_probe2','probe'],['mr_deck3_S','deck']]);
  const ACC={u:{id:'A'},rev:0,su:'',saving:false,cl:null};const calls=[];let reply={ok:true,revision:1},row={data:{mr:1,ls:{mr_pf1:'cloud'}},revision:3,updated_at:'now'},reloads=0;
  const localStorage={get length(){return map.size},key:i=>[...map.keys()][i],getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
- const ctx=vm.createContext({ACC,MRStorage:Object.assign(localStorage,{owner:'A'}),pfSave(){},accStore(){},location:{reload(){reloads++}},accFetch:async(p,o)=>{calls.push({p,body:JSON.parse(o.body)});return p.endsWith('mr_load_progress')?row:reply}});
+ const ctx=vm.createContext({ACC,MRStorage:Object.assign(localStorage,{owner:'A'}),pfSave(){},accStore(){},accTok:async()=>true,location:{reload(){reloads++}},accFetch:async(p,o)=>{calls.push({p,body:JSON.parse(o.body)});return p.endsWith('mr_load_progress')?row:p.endsWith('mr_progress_version')?{revision:1,data:{mr:1,ls:{mr_pf1:'historic'}}}:reply}});
  vm.runInContext(block,ctx);
  return {ctx,ACC,map,calls,setReply:r=>reply=r,getReloads:()=>reloads};
 }
@@ -52,4 +52,18 @@ test('guest and two accounts cannot read or enumerate each other’s progress',(
 });
 test('account mismatch blocks cloud write and restore',async()=>{
  const h=harness();h.ACC.u={id:'B'};await assert.rejects(h.ctx.accPut(),/Conta local diferente/);assert.throws(()=>h.ctx.accApply({mr:1,ls:{mr_pf1:'B'}},2));assert.equal(h.calls.length,0);assert.equal(h.map.get('mr_pf1'),'local');
+});
+
+test('history button and handler appear in generated game',()=>{assert.ok(html.includes('data-k="accHistory"'));assert.ok(html.includes("if(k==='accHistory')return mrHistoryOpen()"))});
+test('historical restore uses current CAS revision and applies only confirmed cloud revision',async()=>{
+ const h=harness();h.ACC.rev=3;h.ACC.su='A';h.setReply({ok:true,revision:4});
+ await h.ctx.mrHistoryRestore(1,3);
+ assert.equal(h.calls[0].body.p_revision,1);assert.equal(h.calls[1].body.p_expected,3);assert.equal(h.map.get('mr_pf1'),'historic');assert.equal(h.ACC.rev,4);assert.equal(h.getReloads(),1);
+});
+test('history conflict does not overwrite local progress and stops autosave',async()=>{
+ const h=harness();h.ACC.rev=3;h.ACC.su='A';h.setReply({ok:false,conflict:true,revision:4});
+ await assert.rejects(h.ctx.mrHistoryRestore(1,3),/Outro aparelho/);assert.equal(h.map.get('mr_pf1'),'local');assert.equal(h.ACC.su,'');assert.equal(h.getReloads(),0);assert.equal(h.ACC.saving,false);
+});
+test('invalid history revision and wrong account do not call the server',async()=>{
+ const h=harness();await assert.rejects(h.ctx.mrHistoryRestore(3,3),/Revisão inválida/);h.ACC.u={id:'B'};await assert.rejects(h.ctx.mrHistoryRestore(1,3),/Conta alterada/);assert.equal(h.calls.length,0);
 });
