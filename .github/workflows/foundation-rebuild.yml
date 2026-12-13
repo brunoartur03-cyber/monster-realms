@@ -54,6 +54,7 @@ jobs:
       - name: Install isolated Playwright dependency
         run: npm install --prefix "$RUNNER_TEMP/mr-browser" --no-save --no-package-lock playwright@1.51.1
       - name: Install browser and system dependencies
-        run: "$RUNNER_TEMP/mr-browser/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+        run: |
+          "$RUNNER_TEMP/mr-browser/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
       - name: Test actual generated game in browser
         run: NODE_PATH="$RUNNER_TEMP/mr-browser/node_modules" node foundation/rebuild/test_browser.cjs ${{ matrix.engine }}
