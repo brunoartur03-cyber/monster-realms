@@ -1,0 +1,86 @@
+'use strict';
+function configure(html,url,key,origin){
+ if(!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url)||url.includes('ftzlgvnrymvvynlgmooi'))throw Error('Use a different Supabase project');
+ if(!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key))throw Error('Only public publishable keys');
+ if(!/^(https:\/\/[a-z0-9.-]+(?::[0-9]+)?|http:\/\/(?:127\.0\.0\.1|localhost):[0-9]+)$/i.test(origin)||/\.github\.io(?::\d+)?$/i.test(origin))throw Error('Dedicated origin required');
+ const once=(old,replacement)=>{const n=html.indexOf(old);if(n<0||html.indexOf(old,n+old.length)>=0)throw Error('Unexpected marker: '+old.slice(0,100));html=html.slice(0,n)+replacement+html.slice(n+old.length)};
+ const configs=html.match(/const SB=\{url:'https:\/\/[a-z0-9]+\.supabase\.co',key:'[^']+'\};/g);
+ if(!configs||configs.length!==1)throw Error('Unexpected original backend');
+ once(configs[0],`const SB=${JSON.stringify({url,key})};if(location.origin!==${JSON.stringify(origin)})throw new Error('Wrong beta origin');`);
+ once('<title>Monster Realms</title>','<title>Monster Realms — Foundation Rebuild</title>');
+ once("if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));","/* No service worker until offline cache isolation is audited. */");
+ once("const ACC={at:'',rt:'',exp:0,u:null,su:'',cl:null,busy:false,m:''};","const ACC={at:'',rt:'',exp:0,u:null,su:'',cl:null,busy:false,m:'',rev:0,saving:false};");
+ once("exp:ACC.exp,u:ACC.u,su:ACC.su}","exp:ACC.exp,u:ACC.u,su:ACC.su,rev:ACC.rev}");
+ once("if(d)Object.assign(ACC,d)","if(d){Object.assign(ACC,d);if(!Number.isSafeInteger(ACC.rev)||ACC.rev<0){ACC.rev=0;ACC.su=''}}");
+ once("ACC.su='';ACC.cl=null;try{localStorage.removeItem('mr_auth')}","ACC.su='';ACC.cl=null;ACC.rev=0;try{localStorage.removeItem('mr_auth')}");
+ const snapStart=html.indexOf('function accSnap(){'),snapEnd=html.indexOf('function accErr(e){',snapStart);
+ if(snapStart<0||snapEnd<0||html.indexOf('function accSnap(){',snapStart+1)>=0)throw Error('Unexpected cloud adapter block');
+ html=html.slice(0,snapStart)+String.raw`
+function mrSafeKey(k){return k==='mr_pf1'||k==='mr_cam2'||/^mr_deck3_[A-Za-z0-9_-]{1,50}$/.test(k)}
+function accSnap(){
+ const ls={};
+ for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&mrSafeKey(k))ls[k]=localStorage.getItem(k)}
+ return {mr:1,ls}
+}
+async function mrCloud(fn,args){return accFetch('/rest/v1/rpc/'+fn,{method:'POST',body:JSON.stringify(args||{})})}
+async function accGet(){return await mrCloud('mr_load_progress',{})}
+async function accPut(){
+ if(!ACC.u||ACC.saving)throw new Error('Save ocupado');
+ if(!Number.isSafeInteger(ACC.rev)||ACC.rev<0)throw new Error('Revisão inválida');
+ ACC.saving=true;const uid=ACC.u.id;
+ try{
+  pfSave();const r=await mrCloud('mr_save_progress',{p_data:accSnap(),p_expected:ACC.rev});
+  if(!ACC.u||ACC.u.id!==uid)throw new Error('Conta alterada');
+  if(r&&r.conflict){
+   ACC.su='';accStore();
+   const row=await accGet();
+   if(!ACC.u||ACC.u.id!==uid)throw new Error('Conta alterada');
+   ACC.cl=row?{t:row.updated_at,d:row.data,rev:row.revision}:null;
+   const e=new Error('Outro aparelho salvou primeiro. Escolha qual progresso manter.');e.code='conflict';throw e;
+  }
+  if(!r||r.ok!==true||!Number.isSafeInteger(r.revision))throw new Error('Resposta inválida do servidor');
+  ACC.rev=r.revision;ACC.su=uid;ACC.cl=null;accStore();
+ }finally{ACC.saving=false}
+}
+function accApply(d,rev){
+ if(!ACC.u||!d||d.mr!==1||!d.ls||Array.isArray(d.ls)||typeof d.ls!=='object'||!Number.isSafeInteger(rev)||rev<1)throw new Error('Save inválido');
+ const keys=Object.keys(d.ls);
+ if(keys.some(k=>!mrSafeKey(k)||typeof d.ls[k]!=='string'))throw new Error('Save contém dados não permitidos');
+ const backup=accSnap().ls;
+ try{
+  Object.keys(backup).forEach(k=>localStorage.removeItem(k));
+  keys.forEach(k=>localStorage.setItem(k,d.ls[k]));
+ }catch(e){
+  try{keys.forEach(k=>localStorage.removeItem(k));Object.keys(backup).forEach(k=>localStorage.setItem(k,backup[k]))}catch(x){}
+  throw new Error('Não foi possível restaurar o armazenamento local');
+ }
+ ACC.rev=rev;ACC.su=ACC.u.id;ACC.cl=null;accStore();location.reload();
+}
+`+html.slice(snapEnd);
+ once("function accErr(e){","function accErr(e){if(e&&e.code==='conflict')return e.message; ");
+ once(" const row=await accGet();if(!row){await accPut();ACC.m='Conta conectada! Seu progresso agora fica salvo na nuvem.'}\n else{ACC.cl={t:row.updated_at,d:row.data};ACC.m='Esta conta já tem progresso salvo. Escolha qual quer usar.'}}",
+ " ACC.rev=0;ACC.su='';ACC.cl=null;accStore();const row=await accGet();if(!row){ACC.m='Conta conectada. Nenhum progresso foi enviado. Confira o progresso local antes de tocar em Salvar agora.'}\n else{ACC.cl={t:row.updated_at,d:row.data,rev:row.revision};ACC.m='Esta conta já tem progresso salvo. Escolha qual quer usar.'}}");
+ once("if(ACC.u){const ok=await accTok();if(!ok&&!ACC.u)render()}}","if(ACC.u){const ok=await accTok();if(ok){try{const u=await accFetch('/auth/v1/user');if(!u||u.id!==ACC.u.id){accClear();ACC.m='Entre novamente.';render()}}catch(e){ACC.su='';accStore()}}else if(!ACC.u)render()}}");
+ once("async function accAuto(){try{if(ACC.u&&ACC.su===ACC.u.id&&await accTok())await accPut()}catch(e){}}","async function accAuto(){try{if(ACC.u&&!ACC.saving&&ACC.su===ACC.u.id&&await accTok())await accPut()}catch(e){ACC.m='Salvamento automático: '+accErr(e)}}");
+ once("const d=ACC.cl.d;ACC.busy=false;return accApply(d)","const d=ACC.cl.d,rev=ACC.cl.rev;ACC.busy=false;return accApply(d,rev)");
+ once("if(k==='accKeep'){await accPut();","if(k==='accKeep'){if(ACC.cl)ACC.rev=ACC.cl.rev;await accPut();");
+ once("return accApply(row.data)","return accApply(row.data,row.revision)");
+ once("function accHtml(){const esc=","function accHtml(){const esc=");
+ once("Escolha abaixo qual progresso usar","Confira a conta e o progresso antes de salvar. O progresso local pode ser de outra pessoa neste aparelho.");
+ once("async function rpc(fn,args,anon){","async function rpc(fn,args,anon){if(!['mr_me','mr_friends_list','mr_profile','mr_friend_add','mr_friend_add_id','mr_friend_answer'].includes(fn)){const e=new Error('Função indisponível neste beta até validação de segurança.');e.code='disabled';throw e} ");
+ once("function rkMsgErr(e){","function rkMsgErr(e){if(e&&e.code==='disabled')return e.message; ");
+ once("function soErr(e){","function soErr(e){if(e&&e.code==='disabled')return e.message; ");
+ once("async function netJoin(name,meta,on){","async function netJoin(name,meta,on){throw new Error('Multiplayer indisponível neste beta'); ");
+ once("async function sbReq(path,opt){","async function sbReq(path,opt){throw new Error('API legada desativada'); ");
+ if(/ftzlgvnrymvvynlgmooi\.supabase\.co/.test(html))throw Error('Legacy host remaining');
+ return html;
+}
+function validate(html){
+ let count=0;
+ for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/gi)){
+  new Function(m[1]);count++;
+ }
+ if(!count)throw Error('No scripts found');return count;
+}
+function main(){const fs=require('node:fs'),path=require('node:path');const [url,key,origin,out]=process.argv.slice(2);if(!url||!key||!origin||!out)throw Error('Usage: node build.cjs URL PUBLISHABLE_KEY ORIGIN OUTPUT');const root=path.resolve(__dirname,'../..');const target=path.resolve(out);if(fs.existsSync(target))throw Error('Output must not exist');const html=configure(fs.readFileSync(path.join(root,'index.html'),'utf8'),url,key,origin);const count=validate(html);const assets=['icon-192.png','apple-touch-icon.png','manifest.webmanifest'];for(const f of assets)if(!fs.existsSync(path.join(root,f)))throw Error('Missing '+f);fs.mkdirSync(target,{recursive:true});fs.writeFileSync(path.join(target,'index.html'),html);for(const f of assets)fs.copyFileSync(path.join(root,f),path.join(target,f));if(fs.existsSync(path.join(root,'icon-512.png')))fs.copyFileSync(path.join(root,'icon-512.png'),path.join(target,'icon-512.png'));const manifest=JSON.parse(fs.readFileSync(path.join(target,'manifest.webmanifest'),'utf8'));manifest.name='Monster Realms Foundation Rebuild';manifest.short_name='MR Rebuild';fs.writeFileSync(path.join(target,'manifest.webmanifest'),JSON.stringify(manifest,null,2));console.log('Build completed; '+count+' scripts parsed. NOT deployed.');}
+module.exports={configure,validate};if(require.main===module)main();
