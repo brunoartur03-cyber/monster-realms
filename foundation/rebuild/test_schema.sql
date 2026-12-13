@@ -26,6 +26,20 @@ do $$ declare r jsonb; begin
  perform public.mr_save_progress('{"mr":1,"ls":{"mr_auth":"secret"}}',1);
  raise exception 'credential key accepted';
  exception when sqlstate '22023' then null; end;
+ -- Reject wrong types and invalid deck suffixes, not only token keys.
+ begin
+ perform public.mr_save_progress('{"mr":1,"ls":{"mr_pf1":123}}',1);
+ raise exception 'non-string save accepted';
+ exception when sqlstate '22023' then null; end;
+ begin
+ perform public.mr_save_progress('{"mr":1,"ls":{"mr_deck3_X!":"deck"}}',1);
+ raise exception 'invalid deck key accepted';
+ exception when sqlstate '22023' then null; end;
+ begin
+ perform public.mr_save_progress('{"mr":1,"ls":{"mr_deck3_":"deck"}}',1);
+ raise exception 'empty deck suffix accepted';
+ exception when sqlstate '22023' then null; end;
+ if public.mr_load_progress()#>>'{data,ls,mr_pf1}'<>'first' then raise exception 'rejected save changed progress'; end if;
  r:=public.mr_me('Alice','m',999,999);
  if r->>'games'<>'0' or r->>'gw'<>'0' then raise exception 'forged public statistics accepted'; end if;
 end $$;
@@ -34,7 +48,7 @@ reset role;
 update mr_private.saves set updated_at=now()-interval '5 seconds' where user_id='aaaaaaaa-0000-4000-8000-000000000001';
 set local role authenticated;
 do $$ declare r jsonb; begin
- r:=public.mr_save_progress('{"mr":1,"ls":{"mr_pf1":"second"}}',1);
+ r:=public.mr_save_progress('{"mr":1,"ls":{"mr_pf1":"second","mr_deck3_Ab_1":"deck"}}',1);
  if r->>'revision'<>'2' then raise exception 'second version failed'; end if;
  r:=public.mr_progress_version(1);
  if r#>>'{data,ls,mr_pf1}'<>'first' then raise exception 'previous save missing'; end if;
