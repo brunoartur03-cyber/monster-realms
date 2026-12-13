@@ -138,10 +138,117 @@ declare u uuid:=mr_private.require_user(); s mr_private.saves%rowtype; k text; v
 begin
  if p_expected is null or p_expected<0 or p_data is null or jsonb_typeof(p_data)<>'object' or octet_length(p_data::text)>2097152 then
  raise exception 'Save inválido' using errcode='22023'; end if;
- if p_data->>'mr' is distinct from '1' or jsonb_typeof(p_data->'ls') is distinct from 'object' then
+ if p_data->'mr' is distinct from '1'::jsonb or jsonb_typeof(p_data->'ls') is distinct from 'object' or (p_data-'mr'-'ls')<>'{}'::jsonb then
  raise exception 'Formato de save inválido' using errcode='22023'; end if;
  for k,v in select key,value from jsonb_each(p_data->'ls') loop
- if k !~ '^mr[A-Za-z0-9_-]{1,100}$' or k in ('mr_auth','mr_probe','mr_probe2') or jsonb_typeof(v)<>'string' then
+ if (k not in ('mr_pf1','mr_cam2') and k !~ '^mr_deck3_[A-Za-z0-9_-]{1,50}
+ raise exception 'Chave de save inválida' using errcode='22023'; end if;
+ end loop;
+ -- Serialize all writes for a user, including the first insert.
+ perform pg_advisory_xact_lock(hashtextextended(u::text,0));
+ select * into s from mr_private.saves where user_id=u;
+ if coalesce(s.revision,0)<>p_expected then
+ return jsonb_build_object('ok',false,'conflict',true,'revision',coalesce(s.revision,0));
+ end if;
+ if s.revision is not null and s.data=p_data then
+ return jsonb_build_object('ok',true,'revision',s.revision,'updated_at',s.updated_at);
+ end if;
+ if s.revision is not null then
+ if s.updated_at>clock_timestamp()-interval '2 seconds' then raise exception 'Aguarde para salvar novamente' using errcode='22023'; end if;
+ insert into mr_private.save_history values(s.user_id,s.revision,s.data,s.updated_at);
+ end if;
+ insert into mr_private.saves(user_id,revision,data,updated_at)
+ values(u,p_expected+1,p_data,clock_timestamp())
+ on conflict(user_id) do update set revision=excluded.revision,data=excluded.data,updated_at=excluded.updated_at
+ returning * into s;
+ delete from mr_private.save_history where user_id=u and revision<=s.revision-20;
+ return jsonb_build_object('ok',true,'revision',s.revision,'updated_at',s.updated_at);
+end $$;
+-- History metadata only; restoration uses compare-and-swap through save_progress.
+create function public.mr_progress_history() returns jsonb language plpgsql security definer set search_path='' as $$
+declare u uuid:=mr_private.require_user();
+begin return coalesce((select jsonb_agg(jsonb_build_object('revision',h.revision,'updated_at',h.updated_at) order by h.revision desc)
+ from mr_private.save_history h where h.user_id=u),'[]'::jsonb); end $$;
+create function public.mr_progress_version(p_revision bigint) returns jsonb language plpgsql security definer set search_path='' as $$
+declare u uuid:=mr_private.require_user(); v jsonb;
+begin select jsonb_build_object('data',h.data,'revision',h.revision,'updated_at',h.updated_at) into v
+ from mr_private.save_history h where h.user_id=u and h.revision=p_revision; return v; end $$;
+create function mr_private.profile_json(p mr_private.profiles,u uuid) returns jsonb language sql stable security invoker set search_path='' as $$
+ select jsonb_build_object('id',p.id,'code',p.code,'nick',p.nick,'chr',p.chr,'frame','',
+ 'since',p.since,'online',p.seen>now()-interval '3 minutes','on',p.seen>now()-interval '3 minutes',
+ 'me',p.id=u,'games',0,'gw',0,'friend',coalesce((select case when f.accepted then 'ok' when f.requester=u then 'sent' else 'got' end
+ from mr_private.friends f where f.a=least(p.id,u) and f.b=greatest(p.id,u)),'')) ;
+$$;
+create function public.mr_me(p_nick text,p_chr text,p_games int,p_gw int) returns jsonb language plpgsql security definer set search_path='' as $$
+declare u uuid:=mr_private.require_user(); p mr_private.profiles%rowtype;
+begin
+ perform mr_private.ensure_profile(u);
+ update mr_private.profiles set nick=left(coalesce(nullif(btrim(p_nick),''),'Jogador'),14),
+ chr=left(coalesce(nullif(btrim(p_chr),''),'m'),64),seen=now() where id=u returning * into p;
+ -- Local counters are intentionally not trusted for public statistics.
+ return mr_private.profile_json(p,u);
+end $$;
+create function public.mr_profile(p_user uuid) returns jsonb language plpgsql security definer set search_path='' as $$
+declare u uuid:=mr_private.require_user(); p mr_private.profiles%rowtype;
+begin select * into p from mr_private.profiles where id=p_user;
+ if not found then raise exception 'Perfil indisponível'; end if;
+ return mr_private.profile_json(p,u); end $$;
+create function public.mr_friend_add_id(p_user uuid) returns text language plpgsql security definer set search_path='' as $$
+declare u uuid:=mr_private.require_user(); n int;
+begin
+ if p_user is null or p_user=u then raise exception 'Jogador inválido'; end if;
+ perform mr_private.ensure_profile(u);
+ perform 1 from mr_private.profiles where id=u for update;
+ if not exists(select 1 from mr_private.profiles where id=p_user) then raise exception 'Jogador indisponível'; end if;
+ select count(*) into n from mr_private.friends where a=u or b=u;
+ if n>=200 then raise exception 'Limite de amizades atingido'; end if;
+ insert into mr_private.friends(a,b,requester) values(least(u,p_user),greatest(u,p_user),u) on conflict do nothing;
+ if not found then return 'Já existe amizade ou pedido'; end if;
+ return 'Pedido enviado';
+end $$;
+create function public.mr_friend_add(p_query text) returns text language plpgsql security definer set search_path='' as $$
+declare u uuid:=mr_private.require_user(); ids uuid[];
+begin
+ if p_query is null or char_length(btrim(p_query)) not between 1 and 40 then raise exception 'Busca inválida'; end if;
+ select array_agg(id) into ids from (select id from mr_private.profiles where id<>u and
+ (code=upper(ltrim(btrim(p_query),'#')) or lower(nick)=lower(btrim(p_query))) limit 2) p;
+ if coalesce(cardinality(ids),0)<>1 then return 'Jogador não encontrado ou nick ambíguo; use o ID'; end if;
+ return public.mr_friend_add_id(ids[1]);
+end $$;
+create function public.mr_friend_answer(p_user uuid,p_ok boolean) returns text language plpgsql security definer set search_path='' as $$
+declare u uuid:=mr_private.require_user();
+begin
+ if p_user is null or p_user=u or p_ok is null then raise exception 'Pedido inválido'; end if;
+ if p_ok then
+ update mr_private.friends set accepted=true where a=least(u,p_user) and b=greatest(u,p_user) and requester=p_user and not accepted;
+ if not found then raise exception 'Pedido não recebido'; end if;
+ return 'Amizade aceita';
+ end if;
+ delete from mr_private.friends where a=least(u,p_user) and b=greatest(u,p_user);
+ return 'Pedido ou amizade removido';
+end $$;
+create function public.mr_friends_list() returns jsonb language plpgsql security definer set search_path='' as $$
+declare u uuid:=mr_private.require_user(); p mr_private.profiles%rowtype; l jsonb;
+begin
+ perform mr_private.ensure_profile(u); select * into p from mr_private.profiles where id=u;
+ select coalesce(jsonb_agg(mr_private.profile_json(q,u)||jsonb_build_object('st',case when f.accepted then 'ok' when f.requester=u then 'sent' else 'got' end) order by q.nick),'[]'::jsonb)
+ into l from mr_private.friends f join mr_private.profiles q on q.id=case when f.a=u then f.b else f.a end where f.a=u or f.b=u;
+ return jsonb_build_object('me',mr_private.profile_json(p,u),'list',l);
+end $$;
+-- Do not open chat before moderation, reporting and blocking have been implemented.
+-- Competitive endpoints fail closed until the original game rules are authoritative on the server.
+do $$ declare f record; begin
+ for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+ where (n.nspname='mr_private') or (n.nspname='public' and p.proname in
+ ('mr_load_progress','mr_save_progress','mr_progress_history','mr_progress_version','mr_me','mr_profile','mr_friend_add_id','mr_friend_add','mr_friend_answer','mr_friends_list')) loop
+ execute format('revoke execute on function %s from public,anon,authenticated',f.sig);
+ end loop;
+end $$;
+grant execute on function public.mr_load_progress(),public.mr_save_progress(jsonb,bigint),public.mr_progress_history(),public.mr_progress_version(bigint),
+ public.mr_me(text,text,int,int),public.mr_profile(uuid),public.mr_friend_add_id(uuid),public.mr_friend_add(text),
+ public.mr_friend_answer(uuid,boolean),public.mr_friends_list() to authenticated;
+commit;
+) or jsonb_typeof(v)<>'string' then
  raise exception 'Chave de save inválida' using errcode='22023'; end if;
  end loop;
  -- Serialize all writes for a user, including the first insert.
