@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const {configure,validate}=require('./build.cjs');
+const {configure,validate,makeStorage}=require('./build.cjs');
 const src=fs.readFileSync(path.resolve(__dirname,'../../index.html'),'utf8');
 const url='https://examplebeta.supabase.co', key='sb_publishable_test', origin='https://beta.example';
 const html=configure(src,url,key,origin);
@@ -18,7 +18,7 @@ function harness(){
  const map=new Map([['mr_pf1','local'],['mr_auth','TOKEN'],['mr_probe2','probe'],['mr_deck3_S','deck']]);
  const ACC={u:{id:'A'},rev:0,su:'',saving:false,cl:null};const calls=[];let reply={ok:true,revision:1},row={data:{mr:1,ls:{mr_pf1:'cloud'}},revision:3,updated_at:'now'},reloads=0;
  const localStorage={get length(){return map.size},key:i=>[...map.keys()][i],getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
- const ctx=vm.createContext({ACC,localStorage,pfSave(){},accStore(){},location:{reload(){reloads++}},accFetch:async(p,o)=>{calls.push({p,body:JSON.parse(o.body)});return p.endsWith('mr_load_progress')?row:reply}});
+ const ctx=vm.createContext({ACC,MRStorage:Object.assign(localStorage,{owner:'A'}),pfSave(){},accStore(){},location:{reload(){reloads++}},accFetch:async(p,o)=>{calls.push({p,body:JSON.parse(o.body)});return p.endsWith('mr_load_progress')?row:reply}});
  vm.runInContext(block,ctx);
  return {ctx,ACC,map,calls,setReply:r=>reply=r,getReloads:()=>reloads};
 }
@@ -38,4 +38,18 @@ test('restore removes stale game keys and retains authentication token',()=>{
 });
 test('malicious restore and invalid revision fail before changes',()=>{
  const h=harness();assert.throws(()=>h.ctx.accApply({mr:1,ls:{mr_auth:'evil'}},2));assert.throws(()=>h.ctx.accApply({mr:1,ls:{mr_pf1:'evil'}},0));assert.equal(h.map.get('mr_auth'),'TOKEN');assert.equal(h.map.get('mr_pf1'),'local');
+});
+
+function fakeStorage(){const m=new Map();return {get length(){return m.size},key:i=>[...m.keys()][i]??null,getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)}}
+test('guest and two accounts cannot read or enumerate each other’s progress',()=>{
+ const disk=fakeStorage(),tabA=fakeStorage(),tabB=fakeStorage();
+ const guest=makeStorage(disk,tabA);guest.setItem('mr_pf1','guest');guest.setItem('mr_auth',JSON.stringify({u:{id:'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'}}));
+ const a=makeStorage(disk,tabA);a.setItem('mr_pf1','A');a.setItem('mr_deck3_A','deck A');
+ const b0=makeStorage(disk,tabB);b0.setItem('mr_auth',JSON.stringify({u:{id:'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'}}));
+ const b=makeStorage(disk,tabB);assert.equal(b.getItem('mr_pf1'),null);assert.equal(b.length,0);b.setItem('mr_pf1','B');
+ assert.equal(a.getItem('mr_pf1'),'A');assert.equal(a.length,2);assert.equal(guest.getItem('mr_pf1'),'guest');assert.equal(b.key(0),'mr_pf1');
+ a.removeItem('mr_auth');const after=makeStorage(disk,tabA);assert.equal(after.owner,'guest');assert.equal(after.getItem('mr_pf1'),'guest');assert.equal(a.getItem('mr_pf1'),'A');assert.equal(b.getItem('mr_pf1'),'B');assert.equal(after.getItem('mr_auth'),null);
+});
+test('account mismatch blocks cloud write and restore',async()=>{
+ const h=harness();h.ACC.u={id:'B'};await assert.rejects(h.ctx.accPut(),/Conta local diferente/);assert.throws(()=>h.ctx.accApply({mr:1,ls:{mr_pf1:'B'}},2));assert.equal(h.calls.length,0);assert.equal(h.map.get('mr_pf1'),'local');
 });
