@@ -9,6 +9,10 @@
 - Competitive play, public chat, and Realtime multiplayer are explicitly disabled until server-side rules, moderation and room authorization are implemented. Table structures for those features are not working game features.
 - The beta must be deployed on a dedicated origin; do not use a subpath of the official site or reuse its localStorage.
 
+## Player recovery
+- In Settings > Google account, signed-in players can open the progress history and choose from up to 19 previous cloud revisions.
+- Recovery requires confirmation and writes with the current revision as a compare-and-swap guard before applying the returned cloud revision locally. Conflicts do not overwrite local progress. The dialog and real Supabase API still need browser integration tests.
+
 ## Run tests
 1. On the branch checkout run: `node --test foundation/rebuild/test_build.cjs`.
 2. For disposable PostgreSQL 17 only, run `psql -v ON_ERROR_STOP=1 -f foundation/rebuild/ci_auth_mock.sql`, then `psql -v ON_ERROR_STOP=1 -f foundation/rebuild/01_schema.sql`, then `psql -v ON_ERROR_STOP=1 -f foundation/rebuild/test_schema.sql`. The auth mock is NEVER for a real Supabase project. Tests create fictional accounts and roll back.
@@ -24,7 +28,7 @@ Only publish the generated directory to its dedicated origin. Configure the Goog
 ## Known limits
 - At reconstruction time the accessible Supabase project was listed active but both SQL read attempts timed out; no database migrations were applied and no beta deployed.
 - Cloud saves cannot be trusted as currency or inventory. The authoritative rules engine, verified match outcomes, economy transactions, deck validation, multiplayer and moderation are pending. No real account migration, old player history, or tokens were copied.
-- Local progress stays on device after logout, as in the legacy client. Explicit confirmation is required to link it to an account; fully isolated per-account browser storage is still pending.
+- Local browser storage is now namespaced by account or guest; switching accounts reloads the page. Guest progress is separate and is not automatically imported. Actual browser isolation still requires end-to-end testing.
 - The schema tests use a minimal auth shim; real Supabase integration, mobile browser interaction, and gameplay testing remain necessary. Passing syntax and unit tests is not proof of zero bugs.
 
 References: https://supabase.com/docs/guides/database/postgres/row-level-security ; https://supabase.com/docs/guides/api/securing-your-api ; https://supabase.com/docs/guides/auth/social-login/auth-google
