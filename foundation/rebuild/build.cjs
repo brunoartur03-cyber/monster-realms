@@ -93,7 +93,7 @@ function accApply(d,rev){
  once("if(ok){try{const u=await accFetch('/auth/v1/user');if(!u||u.id!==ACC.u.id){accClear();ACC.m='Entre novamente.';render()}}catch(e){ACC.su='';accStore()}}else if(!ACC.u)render()}}","if(ok){try{const u=await accFetch('/auth/v1/user');if(!u||u.id!==ACC.u.id||MRStorage.owner!==u.id){accClear();return}if(ACC.rev===0){const row=await accGet();if(row)ACC.cl={t:row.updated_at,d:row.data,rev:row.revision};ACC.m=row?'Escolha o progresso desta conta.':'Conta conectada. Confira seu progresso antes de salvar.';render()}}catch(e){ACC.su='';accStore()}}else if(!ACC.u)render()}}");
  once("if(!ACC.u||ACC.saving)throw new Error('Save ocupado');","if(!ACC.u||ACC.saving)throw new Error('Save ocupado');if(MRStorage.owner!==ACC.u.id)throw new Error('Conta local diferente');");
  once("if(!ACC.u||!d||d.mr!==1","if(!ACC.u||MRStorage.owner!==ACC.u.id||!d||d.mr!==1");
- once("catch(e){}}\nfunction mrSafeKey","catch(e){}location.reload()}\nfunction mrSafeKey");
+ once("ACC.rev=0;try{localStorage.removeItem('mr_auth')}catch(e){}}","ACC.rev=0;try{localStorage.removeItem('mr_auth')}catch(e){}location.reload()}");
  once("ACC.m='Você saiu da conta. O progresso continua neste aparelho.';return render()","return");
  once("Confira a conta e o progresso antes de salvar. O progresso local pode ser de outra pessoa neste aparelho.","Progresso local separado por conta. Confira antes de salvar.");
  // Rewrite only inline scripts; bootstrap before any local reads.
