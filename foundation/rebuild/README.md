@@ -11,7 +11,7 @@
 
 ## Player recovery
 - In Settings > Google account, signed-in players can open the progress history and choose from up to 19 previous cloud revisions.
-- Recovery requires confirmation and writes with the current revision as a compare-and-swap guard before applying the returned cloud revision locally. Conflicts do not overwrite local progress. The dialog and real Supabase API still need browser integration tests.
+- Recovery requires confirmation and writes with the current revision as a compare-and-swap guard before applying the returned cloud revision locally. Conflicts do not overwrite local progress. Browser automation exercises the recovery dialog against an isolated fake API; a real Supabase integration test is still required.
 
 ## Run tests
 1. On the branch checkout run: `node --test foundation/rebuild/test_build.cjs`.
@@ -32,3 +32,8 @@ Only publish the generated directory to its dedicated origin. Configure the Goog
 - The schema tests use a minimal auth shim; real Supabase integration, mobile browser interaction, and gameplay testing remain necessary. Passing syntax and unit tests is not proof of zero bugs.
 
 References: https://supabase.com/docs/guides/database/postgres/row-level-security ; https://supabase.com/docs/guides/api/securing-your-api ; https://supabase.com/docs/guides/auth/social-login/auth-google
+
+## Browser validation and storage protection
+- The cloud adapter now verifies the actual browser storage write before uploading a snapshot. A quota or storage failure blocks the cloud request; an unresolved conflict no longer hides the logout button.
+- Run `npm install --no-save --no-package-lock playwright@1.51.1`, `npx playwright install chromium webkit`, then `node foundation/rebuild/test_browser.cjs`. The test serves the real generated HTML on a temporary local origin; the API and OAuth callback are simulated. All other HTTP origins are blocked. No real credentials or player data are used.
+- CI runs Chromium (desktop) and WebKit (iPhone viewport emulation). These checks cover guest persistence, account isolation, explicit save, local storage failure, cross-device conflict, previous-revision recovery and logout. Browser emulation is not equivalent to testing a physical iPhone or live Google OAuth.
