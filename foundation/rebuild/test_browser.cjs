@@ -110,6 +110,26 @@ async function run(name,engine,options,origin){
    return {duplicateRejected,same,before,after};
   });
   assert.equal(battle.duplicateRejected,true);assert.equal(battle.same,true);assert.deepEqual(battle.after,battle.before);
+  // Actual browser: the coin animation must not advance while paused.
+  const pausedToss=await page.evaluate(async()=>{
+   init(true);G.guide=null;G.toss={st:'call',caller:0,call:'cara',res:null,win:null};
+   const flip=tossFlip();togglePause();
+   await new Promise(resolve=>setTimeout(resolve,1900));
+   const paused=G.toss.st;togglePause();await flip;
+   const resumed=G.toss.st;scr='lobby';render();return {paused,resumed};
+  });
+  assert.deepEqual(pausedToss,{paused:'flip',resumed:'res'});
+  // Invalid reward requests must not change the local economy.
+  const claims=await page.evaluate(()=>{
+   scr='lvl';PF.cx=PF.cx||{};PF.cx[CHR]=lvNeed(1,0);PF.wx=lvNeed(1,1);
+   PF.lcl={};PF.wl={};const before=PF.c;
+   for(const level of [0,1,-1,2.5,NaN,999]){metaAct('lclaim',level);metaAct('wclaim',level)}
+   const invalid=PF.c-before;metaAct('lclaim',2);metaAct('wclaim',2);
+   const valid=PF.c-before;metaAct('lclaim',2);metaAct('wclaim',2);
+   const repeated=PF.c-before;const expected=cRew(2).coins+wRew(2).coins+wRew(2).bonus;
+   scr='lobby';render();return {invalid,valid,repeated,expected};
+  });
+  assert.equal(claims.invalid,0);assert.equal(claims.valid,claims.expected);assert.equal(claims.repeated,claims.expected);
   await login('A');assert.notEqual((await state()).nick,'Convidado');assert.equal(saves().length,0);
   await settings();await page.evaluate(()=>{PF.nick='Jogador A'});
   dropNextSaveResponse=true;
