@@ -33,11 +33,29 @@ test('AI finishing after the match changes never advances replacement match',asy
  const h=harness();let done,entered;const started=new Promise(r=>entered=r);h.ctx.aiPlay=()=>new Promise(r=>{done=r;entered()});const p=h.ctx.endTurn();h.sleeps.shift()();await started;
  assert.equal(typeof done,'function');h.ctx.G=h.match();h.ctx.busy=true;done();await p;assert.equal(h.ctx.G.tc,1);assert.equal(h.ctx.busy,true);
 });
-test('coin callbacks cannot modify replacement toss or resolve a flip twice',()=>{
- const h=harness();h.ctx.G.toss={st:'call',caller:1,call:null};h.ctx.tossAI();
- const fresh=h.match();fresh.toss={st:'call',caller:1,call:null};h.ctx.G=fresh;h.timers.shift()();assert.equal(fresh.toss.call,null);
- fresh.toss.call='cara';h.ctx.tossFlip();h.ctx.tossFlip();assert.equal(h.timers.length,1);
- h.ctx.G=h.match();h.ctx.G.toss={st:'flip',call:'cara'};h.timers.shift()();assert.equal(h.ctx.G.toss.st,'flip');
+test('coin callbacks use pause-aware sleep and cannot modify replacement toss or resolve twice',async()=>{
+ const h=harness();h.ctx.G.toss={st:'call',caller:1,call:null};
+ const abandoned=h.ctx.tossAI();await h.ctx.tossAI();assert.equal(h.sleeps.length,1);
+ const fresh=h.match();fresh.toss={st:'call',caller:1,call:null};h.ctx.G=fresh;
+ h.sleeps.shift()();await abandoned;assert.equal(fresh.toss.call,null);
+ fresh.toss.call='cara';const flip=h.ctx.tossFlip();await h.ctx.tossFlip();assert.equal(h.sleeps.length,1);
+ h.ctx.G=h.match();h.ctx.G.toss={st:'flip',call:'cara'};h.sleeps.shift()();await flip;
+ assert.equal(h.ctx.G.toss.st,'flip');
+});
+test('a completed result only credits coins, XP and statistics once',()=>{
+ const h=harness(),ctx=h.ctx;
+ ctx.G.over='win';ctx.RANK=null;ctx.TOW={on:false};ctx.PF={c:0};const stats=[],xp=[];
+ ctx.inc=k=>stats.push(k);ctx.gainXP=n=>xp.push(n);ctx.pfSave=()=>{};ctx.accAuto=()=>{};
+ vm.runInContext(segment('function endStats(){','function ovHtml(){'),ctx);
+ ctx.endStats();ctx.endStats();
+ assert.equal(ctx.PF.c,10);assert.deepEqual(stats,['play','win']);assert.deepEqual(xp,[25]);
+ ctx.G=h.match();ctx.endStats();assert.equal(ctx.PF.c,10);
+ ctx.G.over='lose';ctx.endStats();ctx.endStats();assert.deepEqual(stats,['play','win','play']);assert.deepEqual(xp,[25,10]);
+});
+test('level reward and surrender confirmation guards are installed',()=>{
+ assert.ok(html.includes('!Number.isSafeInteger(L)||L<2||L>CHR_MAX'));
+ assert.ok(html.includes('!Number.isSafeInteger(L)||L<2||L>WORLD_MAX'));
+ assert.ok(html.includes('PS=sel=pend=null;busy=false;SURR_T=0;if(gd)'));
 });
 test('retaliation estimate matches attack rules',()=>{
  const h=harness(),m={id:'a',a:3,g:1,def:true},t={id:'b',a:5,g:1,def:false};
