@@ -27,6 +27,9 @@ function configure(html,url,key,origin){
  once("exp:ACC.exp,u:ACC.u,su:ACC.su}","exp:ACC.exp,u:ACC.u,su:ACC.su,rev:ACC.rev}");
  once("if(d)Object.assign(ACC,d)","if(d){Object.assign(ACC,d);if(!Number.isSafeInteger(ACC.rev)||ACC.rev<0){ACC.rev=0;ACC.su=''}}");
  once("ACC.su='';ACC.cl=null;try{localStorage.removeItem('mr_auth')}","ACC.su='';ACC.cl=null;ACC.rev=0;try{localStorage.removeItem('mr_auth')}");
+ // Never upload an old snapshot if browser storage rejects a fresh profile write.
+ once("function pfSave(){try{localStorage.setItem(PFK,JSON.stringify(PF));if(localStorage.getItem(PFK)===null)STORE_OK=false}catch(e){STORE_OK=false}}",
+ "function pfSave(){try{const value=JSON.stringify(PF);localStorage.setItem(PFK,value);if(localStorage.getItem(PFK)!==value)throw new Error('Storage verification failed');return true}catch(e){STORE_OK=false;return false}}");
  const snapStart=html.indexOf('function accSnap(){'),snapEnd=html.indexOf('function accErr(e){',snapStart);
  if(snapStart<0||snapEnd<0||html.indexOf('function accSnap(){',snapStart+1)>=0)throw Error('Unexpected cloud adapter block');
  html=html.slice(0,snapStart)+String.raw`
@@ -43,7 +46,7 @@ async function accPut(){
  if(!Number.isSafeInteger(ACC.rev)||ACC.rev<0)throw new Error('Revisão inválida');
  ACC.saving=true;const uid=ACC.u.id;
  try{
-  pfSave();const r=await mrCloud('mr_save_progress',{p_data:accSnap(),p_expected:ACC.rev});
+  if(pfSave()!==true){const e=new Error('Não foi possível salvar neste aparelho. Nenhum progresso foi enviado à nuvem.');e.code='local_save';throw e}const r=await mrCloud('mr_save_progress',{p_data:accSnap(),p_expected:ACC.rev});
   if(!ACC.u||ACC.u.id!==uid)throw new Error('Conta alterada');
   if(r&&r.conflict){
    ACC.su='';accStore();
@@ -126,7 +129,7 @@ async function mrHistoryOpen(){
  }catch(e){if(dialog)dialog.remove();ACC.busy=false;ACC.m='Histórico: '+(e.message||'Erro');render()}
 }
 `+html.slice(snapEnd);
- once("function accErr(e){","function accErr(e){if(e&&e.code==='conflict')return e.message; ");
+ once("function accErr(e){","function accErr(e){if(e&&(e.code==='conflict'||e.code==='local_save'))return e.message; ");
  once(" const row=await accGet();if(!row){await accPut();ACC.m='Conta conectada! Seu progresso agora fica salvo na nuvem.'}\n else{ACC.cl={t:row.updated_at,d:row.data};ACC.m='Esta conta já tem progresso salvo. Escolha qual quer usar.'}}",
  " ACC.rev=0;ACC.su='';ACC.cl=null;accStore();const row=await accGet();if(!row){ACC.m='Conta conectada. Nenhum progresso foi enviado. Confira o progresso local antes de tocar em Salvar agora.'}\n else{ACC.cl={t:row.updated_at,d:row.data,rev:row.revision};ACC.m='Esta conta já tem progresso salvo. Escolha qual quer usar.'}}");
  once("if(ACC.u){const ok=await accTok();if(!ok&&!ACC.u)render()}}","if(ACC.u){const ok=await accTok();if(ok){try{const u=await accFetch('/auth/v1/user');if(!u||u.id!==ACC.u.id){accClear();ACC.m='Entre novamente.';render()}}catch(e){ACC.su='';accStore()}}else if(!ACC.u)render()}}");
@@ -135,6 +138,8 @@ async function mrHistoryOpen(){
  once("if(k==='accKeep'){await accPut();","if(k==='accKeep'){if(ACC.cl)ACC.rev=ACC.cl.rev;await accPut();");
  once("return accApply(row.data)","return accApply(row.data,row.revision)");
  once("async function accAct(k){if(ACC.busy)return;","async function accAct(k){if(k==='accHistory')return mrHistoryOpen();if(ACC.busy)return;");
+ // A player must be able to leave the account even while a cloud conflict is unresolved.
+ once("if(ACC.cl)h+=`<div class=\"nickrow\"><button class=\"mb\" data-k=\"accUse\"","if(ACC.cl)h+=`<div class=\"nickrow\"><button class=\"mb alt\" data-k=\"accOut\" \${ACC.busy?'disabled':''}>Sair</button></div><div class=\"nickrow\"><button class=\"mb\" data-k=\"accUse\"");
  once("function accHtml(){const esc=","function accHtml(){return accHtmlBase()+(ACC.u?'<div class=\"nickrow\"><button class=\"mb alt\" data-k=\"accHistory\" '+(ACC.busy?'disabled':'')+'>Histórico de progresso</button></div>':'')}function accHtmlBase(){const esc=");
  once("Escolha abaixo qual progresso usar","Confira a conta e o progresso antes de salvar. O progresso local pode ser de outra pessoa neste aparelho.");
  once("async function rpc(fn,args,anon){","async function rpc(fn,args,anon){if(!['mr_me','mr_friends_list','mr_profile','mr_friend_add','mr_friend_add_id','mr_friend_answer'].includes(fn)){const e=new Error('Função indisponível neste beta até validação de segurança.');e.code='disabled';throw e} ");

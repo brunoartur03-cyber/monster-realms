@@ -18,7 +18,7 @@ function harness(){
  const map=new Map([['mr_pf1','local'],['mr_auth','TOKEN'],['mr_probe2','probe'],['mr_deck3_S','deck']]);
  const ACC={u:{id:'A'},rev:0,su:'',saving:false,cl:null};const calls=[];let reply={ok:true,revision:1},row={data:{mr:1,ls:{mr_pf1:'cloud'}},revision:3,updated_at:'now'},reloads=0;
  const localStorage={get length(){return map.size},key:i=>[...map.keys()][i],getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
- const ctx=vm.createContext({ACC,MRStorage:Object.assign(localStorage,{owner:'A'}),pfSave(){},accStore(){},accTok:async()=>true,location:{reload(){reloads++}},accFetch:async(p,o)=>{calls.push({p,body:JSON.parse(o.body)});return p.endsWith('mr_load_progress')?row:p.endsWith('mr_progress_version')?{revision:1,data:{mr:1,ls:{mr_pf1:'historic'}}}:reply}});
+ const ctx=vm.createContext({ACC,MRStorage:Object.assign(localStorage,{owner:'A'}),pfSave(){return true},accStore(){},accTok:async()=>true,location:{reload(){reloads++}},accFetch:async(p,o)=>{calls.push({p,body:JSON.parse(o.body)});return p.endsWith('mr_load_progress')?row:p.endsWith('mr_progress_version')?{revision:1,data:{mr:1,ls:{mr_pf1:'historic'}}}:reply}});
  vm.runInContext(block,ctx);
  return {ctx,ACC,map,calls,setReply:r=>reply=r,getReloads:()=>reloads};
 }
@@ -66,4 +66,14 @@ test('history conflict does not overwrite local progress and stops autosave',asy
 });
 test('invalid history revision and wrong account do not call the server',async()=>{
  const h=harness();await assert.rejects(h.ctx.mrHistoryRestore(3,3),/Revisão inválida/);h.ACC.u={id:'B'};await assert.rejects(h.ctx.mrHistoryRestore(1,3),/Conta alterada/);assert.equal(h.calls.length,0);
+});
+
+test('failed local profile write prevents any cloud upload',async()=>{
+ const h=harness();h.ctx.pfSave=()=>false;h.ACC.rev=3;h.ACC.su='A';
+ await assert.rejects(h.ctx.accPut(),/Nenhum progresso foi enviado/);
+ assert.equal(h.calls.length,0);assert.equal(h.ACC.rev,3);assert.equal(h.ACC.saving,false);
+});
+test('conflict view permits sign out and browser save verifies readback',()=>{
+ assert.ok(html.includes('data-k="accOut"')&&html.includes('Storage verification failed'));
+ assert.ok(html.includes('if(pfSave()!==true)'));
 });

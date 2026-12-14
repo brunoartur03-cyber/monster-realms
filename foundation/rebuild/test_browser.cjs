@@ -1,0 +1,124 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
+const {chromium,webkit,devices}=require('playwright');
+const {configure}=require('./build.cjs');
+const root=path.resolve(__dirname,'../..');
+const raw=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const backend='https://examplebeta.supabase.co';
+const ids={A:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',B:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'};
+const mime={'icon-192.png':'image/png','apple-touch-icon.png':'image/png','icon-512.png':'image/png','manifest.webmanifest':'application/manifest+json'};
+const clone=v=>JSON.parse(JSON.stringify(v));
+const date=()=>new Date().toISOString();
+async function main(){
+ let html,origin;
+ const server=http.createServer((req,res)=>{
+  const pathname=new URL(req.url,'http://localhost').pathname;
+  if(pathname==='/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(html);return}
+  const name=pathname.slice(1);
+  if(Object.hasOwn(mime,name)&&fs.existsSync(path.join(root,name))){res.writeHead(200,{'Content-Type':mime[name]});fs.createReadStream(path.join(root,name)).pipe(res);return}
+  res.writeHead(404);res.end();
+ });
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ try{
+  origin='http://127.0.0.1:'+server.address().port;
+  html=configure(raw,backend,'sb_publishable_test',origin);
+  const chosen=process.argv[2];
+  for(const [name,engine,options] of [
+   ['chromium',chromium,{viewport:{width:1280,height:800}}],
+   ['webkit',webkit,devices['iPhone 13']]
+  ]){
+   if(chosen&&chosen!==name)continue;
+   await run(name,engine,options,origin);
+  }
+ }finally{await new Promise(resolve=>server.close(resolve))}
+}
+async function run(name,engine,options,origin){
+ const browser=await engine.launch({headless:true,...(name==='chromium'?{args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']}:{})});
+ try{
+  const context=await browser.newContext({...options,serviceWorkers:'block'});
+  const page=await context.newPage();page.setDefaultTimeout(20000);page.setDefaultNavigationTimeout(45000);
+  const cloud=new Map(),history=new Map(),calls=[],errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await context.route('**/*',async route=>{
+   const req=route.request(),url=new URL(req.url());
+   if(url.origin===origin)return route.continue();
+   if(url.origin!==backend)return route.abort();
+   const headers={'access-control-allow-origin':origin,'access-control-allow-headers':'authorization, apikey, content-type, prefer','access-control-allow-methods':'GET, POST, OPTIONS'};
+   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers,body:''});
+   const user=(req.headers().authorization||'').replace('Bearer fake-','');
+   const body=req.postData()?JSON.parse(req.postData()):{};
+   const p=url.pathname;
+   calls.push({user,p,body});
+   let result=null,status=200;
+   if(!ids[user]){status=401;result={message:'invalid test token'}}
+   else if(p==='/auth/v1/user')result={id:ids[user],email:user+'@example.invalid',user_metadata:{full_name:'Teste '+user}};
+   else if(p==='/auth/v1/logout')result={};
+   else if(p.endsWith('/mr_load_progress'))result=cloud.get(user)||null;
+   else if(p.endsWith('/mr_save_progress')){
+    const old=cloud.get(user),revision=old?.revision||0;
+    if(body.p_expected!==revision)result={ok:false,conflict:true,revision};
+    else{
+     if(old){const h=history.get(user)||[];h.push(clone(old));history.set(user,h)}
+     const row={revision:revision+1,data:clone(body.p_data),updated_at:date()};
+     cloud.set(user,row);result={ok:true,revision:row.revision,updated_at:row.updated_at};
+    }
+   }else if(p.endsWith('/mr_progress_history'))result=(history.get(user)||[]).map(({revision,updated_at})=>({revision,updated_at}));
+   else if(p.endsWith('/mr_progress_version'))result=(history.get(user)||[]).find(x=>x.revision===body.p_revision)||null;
+   else if(p.endsWith('/mr_me'))result={id:ids[user],nick:'Teste '+user,code:'TEST'+user};
+   else if(p.endsWith('/mr_friends_list'))result={list:[],me:{id:ids[user],nick:'Teste '+user}};
+   else {status=404;result={message:'not implemented by mock'}}
+   return route.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(result)});
+  });
+  const ready=async()=>{await page.waitForFunction(()=>typeof ACC!=='undefined'&&typeof MRStorage!=='undefined'&&document.readyState==='complete'&&!!document.querySelector('#app')?.childElementCount);};
+  const settings=async()=>{await page.evaluate(()=>{scr='cfg';render()});await page.locator('#app').getByText('Configurações',{exact:true}).waitFor({state:'visible'})};
+  const state=()=>page.evaluate(()=>({owner:MRStorage.owner,nick:PF.nick||'',rev:ACC.rev,uid:ACC.u?.id||null,su:ACC.su,conflict:ACC.cl?.rev||null}));
+  const click=async k=>page.locator('button[data-k="'+k+'"]').click();
+  const saves=()=>calls.filter(x=>x.p.endsWith('/mr_save_progress'));
+  const login=async user=>{
+   await page.goto(origin+'/?login='+user+'#access_token=fake-'+user+'&refresh_token=fake-refresh&expires_in=3600');
+   await page.waitForFunction(id=>typeof MRStorage!=='undefined'&&typeof ACC!=='undefined'&&MRStorage.owner===id&&ACC.u?.id===id&&document.readyState==='complete',ids[user]);
+   await page.waitForFunction(()=>typeof ACC!=='undefined'&&/Conta conectada|Escolha o progresso/.test(ACC.m));
+   await ready();
+  };
+  await page.goto(origin);await ready();
+  assert.equal((await state()).owner,'guest');
+  await page.evaluate(()=>{PF.nick='Convidado';if(!pfSave())throw Error('guest write failed')});
+  await page.reload();await ready();assert.equal((await state()).nick,'Convidado');
+  await login('A');assert.notEqual((await state()).nick,'Convidado');assert.equal(saves().length,0);
+  await settings();await page.evaluate(()=>{PF.nick='Jogador A'});
+  await click('accPut');await page.waitForFunction(()=>ACC.rev===1&&!ACC.busy);
+  assert.equal(JSON.parse(cloud.get('A').data.ls.mr_pf1).nick,'Jogador A');
+  assert.equal(cloud.get('A').data.ls.mr_auth,undefined);
+  // Force the real browser Storage API to reject a write. No stale upload is permitted.
+  await page.evaluate(()=>{window.__mrSet=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k.endsWith(':mr_pf1'))throw new DOMException('test quota','QuotaExceededError');return window.__mrSet.call(this,k,v)};PF.nick='SemEspaco'});
+  await click('accPut');await page.waitForFunction(()=>!ACC.busy&&ACC.m.includes('Nenhum progresso foi enviado'));
+  assert.equal(saves().length,1);assert.equal(cloud.get('A').revision,1);
+  await page.evaluate(()=>{Storage.prototype.setItem=window.__mrSet;delete window.__mrSet;PF.nick='Local Novo';pfSave()});
+  // Another device commits revision 2. Our stale write cannot overwrite it.
+  const previous=clone(cloud.get('A'));history.set('A',[previous]);
+  const remote=clone(previous);remote.revision=2;remote.updated_at=date();
+  const profile=JSON.parse(remote.data.ls.mr_pf1);profile.nick='Nuvem Nova';remote.data.ls.mr_pf1=JSON.stringify(profile);
+  cloud.set('A',remote);
+  await click('accPut');await page.waitForFunction(()=>!ACC.busy&&ACC.cl?.rev===2);
+  assert.equal((await state()).nick,'Local Novo');assert.equal((await state()).su,'');
+  assert.equal(cloud.get('A').revision,2);
+  await page.locator('button[data-k="accOut"]').waitFor({state:'visible'});
+  await click('accUse');await page.waitForFunction(()=>typeof ACC!=='undefined'&&ACC.rev===2&&typeof PF!=='undefined'&&PF.nick==='Nuvem Nova'&&document.readyState==='complete');
+  await settings();await click('accHistory');await page.getByRole('dialog',{name:'Histórico de progresso'}).waitFor({state:'visible'});
+  await page.getByLabel('Versão anterior').selectOption('1');
+  page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Recuperar versão'}).click();
+  await page.waitForFunction(()=>typeof ACC!=='undefined'&&ACC.rev===3&&typeof PF!=='undefined'&&PF.nick==='Jogador A'&&document.readyState==='complete');
+  assert.equal(cloud.get('A').revision,3);
+  await settings();await click('accOut');
+  await page.waitForFunction(()=>typeof MRStorage!=='undefined'&&MRStorage.owner==='guest'&&typeof PF!=='undefined'&&PF.nick==='Convidado'&&document.readyState==='complete');
+  await login('B');assert.notEqual((await state()).nick,'Jogador A');assert.equal(cloud.has('B'),false);
+  await settings();await page.evaluate(()=>{PF.nick='Jogador B'});await click('accPut');
+  await page.waitForFunction(()=>ACC.rev===1&&!ACC.busy);
+  assert.equal(JSON.parse(cloud.get('B').data.ls.mr_pf1).nick,'Jogador B');
+  assert.equal(JSON.parse(cloud.get('A').data.ls.mr_pf1).nick,'Jogador A');
+  assert.deepEqual(errors,[],'Unhandled browser errors in '+name);
+  console.log(name+': guest persistence, OAuth callback (mock), explicit save, storage failure, conflict, history restore, logout and account isolation passed');
+ }finally{await browser.close()}
+}
+main().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,7 +1,7 @@
 name: Foundation rebuild checks
 on:
   push:
-    branches: [foundation-independent]
+    branches: [foundation-independent, foundation-browser-validation]
     paths:
       - 'foundation/rebuild/**'
       - 'index.html'
@@ -40,3 +40,21 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f foundation/rebuild/ci_auth_mock.sql
           psql -v ON_ERROR_STOP=1 -f foundation/rebuild/01_schema.sql
           psql -v ON_ERROR_STOP=1 -f foundation/rebuild/test_schema.sql
+
+  browser:
+    name: Browser (${{ matrix.engine }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install isolated Playwright dependency
+        run: npm install --prefix "$RUNNER_TEMP/mr-browser" --no-save --no-package-lock playwright@1.51.1
+      - name: Install browser and system dependencies
+        run: |
+          "$RUNNER_TEMP/mr-browser/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+      - name: Test actual generated game in browser
+        run: NODE_PATH="$RUNNER_TEMP/mr-browser/node_modules" node foundation/rebuild/test_browser.cjs ${{ matrix.engine }}
