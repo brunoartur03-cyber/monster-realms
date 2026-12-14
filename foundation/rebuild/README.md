@@ -37,3 +37,9 @@ References: https://supabase.com/docs/guides/database/postgres/row-level-securit
 - The cloud adapter now verifies the actual browser storage write before uploading a snapshot. A quota or storage failure blocks the cloud request; an unresolved conflict no longer hides the logout button.
 - Run `npm install --no-save --no-package-lock playwright@1.51.1`, `npx playwright install chromium webkit`, then `node foundation/rebuild/test_browser.cjs`. The test serves the real generated HTML on a temporary local origin; the API and OAuth callback are simulated. All other HTTP origins are blocked. No real credentials or player data are used.
 - CI runs Chromium (desktop) and WebKit (iPhone viewport emulation). These checks cover guest persistence, account isolation, explicit save, local storage failure, cross-device conflict, previous-revision recovery and logout. Browser emulation is not equivalent to testing a physical iPhone or live Google OAuth.
+
+## Core Stability & Progression (experimental)
+- An identical retry with the immediately preceding expected revision acknowledges a committed save without a duplicate revision or history row. A different snapshot or an older revision still conflicts. This does not authorize inventory, rewards or currency from client snapshots.
+- The adapter rejects unexpected jumps or rollbacks in save response revisions. The isolated browser test simulates the server committing a save but the client losing the HTTP response, and retries explicitly.
+- The generated beta has a visible skip control for the opening cinematic, a media-error escape and a 12-second fallback once the game is rendered. The original index.html is not changed. Browser checks interact with the real skip control when the overlay is visible.
+- Existing installations are not migrated by this clean-schema change; no live database deployment is performed. CI results and actual isolated Supabase OAuth/REST testing remain release gates.

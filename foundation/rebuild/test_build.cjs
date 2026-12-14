@@ -77,3 +77,9 @@ test('conflict view permits sign out and browser save verifies readback',()=>{
  assert.ok(html.includes('data-k="accOut"')&&html.includes('Storage verification failed'));
  assert.ok(html.includes('if(pfSave()!==true)'));
 });
+
+test('cloud response cannot advance or roll back the local revision arbitrarily',async()=>{
+ const h=harness();h.ACC.rev=3;h.setReply({ok:true,revision:8});await assert.rejects(h.ctx.accPut(),/Resposta inválida/);assert.equal(h.ACC.rev,3);
+ h.setReply({ok:true,revision:2});await assert.rejects(h.ctx.accPut(),/Resposta inválida/);assert.equal(h.ACC.rev,3);assert.equal(h.ACC.saving,false);
+});
+test('generated beta offers an explicit cinematic escape hatch',()=>{assert.ok(html.includes('Pular abertura'));assert.ok(html.includes('setTimeout(dismiss,12000)'))});

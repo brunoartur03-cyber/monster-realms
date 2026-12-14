@@ -147,11 +147,13 @@ begin
  -- Serialize all writes for a user, including the first insert.
  perform pg_advisory_xact_lock(hashtextextended(u::text,0));
  select * into s from mr_private.saves where user_id=u;
+ -- A response can be lost after a commit. A retry of the immediately preceding
+ -- revision with exactly the same snapshot is a successful no-op, not a conflict.
+ if s.revision is not null and s.data=p_data and p_expected in (s.revision,s.revision-1) then
+ return jsonb_build_object('ok',true,'revision',s.revision,'updated_at',s.updated_at);
+ end if;
  if coalesce(s.revision,0)<>p_expected then
  return jsonb_build_object('ok',false,'conflict',true,'revision',coalesce(s.revision,0));
- end if;
- if s.revision is not null and s.data=p_data then
- return jsonb_build_object('ok',true,'revision',s.revision,'updated_at',s.updated_at);
  end if;
  if s.revision is not null then
  if s.updated_at>clock_timestamp()-interval '2 seconds' then raise exception 'Aguarde para salvar novamente' using errcode='22023'; end if;

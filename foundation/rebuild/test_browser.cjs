@@ -38,7 +38,7 @@ async function run(name,engine,options,origin){
  try{
   const context=await browser.newContext({...options,serviceWorkers:'block'});
   const page=await context.newPage();page.setDefaultTimeout(20000);page.setDefaultNavigationTimeout(45000);
-  const cloud=new Map(),history=new Map(),calls=[],errors=[];
+  const cloud=new Map(),history=new Map(),calls=[],errors=[];let dropNextSaveResponse=false;
   page.on('pageerror',e=>errors.push(e.message));
   await context.route('**/*',async route=>{
    const req=route.request(),url=new URL(req.url());
@@ -57,11 +57,13 @@ async function run(name,engine,options,origin){
    else if(p.endsWith('/mr_load_progress'))result=cloud.get(user)||null;
    else if(p.endsWith('/mr_save_progress')){
     const old=cloud.get(user),revision=old?.revision||0;
-    if(body.p_expected!==revision)result={ok:false,conflict:true,revision};
+    if(old&&JSON.stringify(old.data)===JSON.stringify(body.p_data)&&[revision,revision-1].includes(body.p_expected))result={ok:true,revision,updated_at:old.updated_at};
+    else if(body.p_expected!==revision)result={ok:false,conflict:true,revision};
     else{
      if(old){const h=history.get(user)||[];h.push(clone(old));history.set(user,h)}
      const row={revision:revision+1,data:clone(body.p_data),updated_at:date()};
      cloud.set(user,row);result={ok:true,revision:row.revision,updated_at:row.updated_at};
+     if(dropNextSaveResponse){dropNextSaveResponse=false;return route.abort('failed')}
     }
    }else if(p.endsWith('/mr_progress_history'))result=(history.get(user)||[]).map(({revision,updated_at})=>({revision,updated_at}));
    else if(p.endsWith('/mr_progress_version'))result=(history.get(user)||[]).find(x=>x.revision===body.p_revision)||null;
@@ -70,7 +72,15 @@ async function run(name,engine,options,origin){
    else {status=404;result={message:'not implemented by mock'}}
    return route.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(result)});
   });
-  const ready=async()=>{await page.waitForFunction(()=>typeof ACC!=='undefined'&&typeof MRStorage!=='undefined'&&document.readyState==='complete'&&!!document.querySelector('#app')?.childElementCount);};
+  const ready=async()=>{
+   await page.waitForFunction(()=>typeof ACC!=='undefined'&&typeof MRStorage!=='undefined'&&document.readyState==='complete'&&!!document.querySelector('#app')?.childElementCount);
+   const intro=page.locator('#intro');
+   if(await intro.isVisible()){
+    const skip=page.getByRole('button',{name:'Pular abertura'});
+    await skip.click();
+    await intro.waitFor({state:'hidden'});
+   }
+  };
   const settings=async()=>{await page.evaluate(()=>{scr='cfg';render()});await page.locator('#app').getByText('Configurações',{exact:true}).waitFor({state:'visible'})};
   const state=()=>page.evaluate(()=>({owner:MRStorage.owner,nick:PF.nick||'',rev:ACC.rev,uid:ACC.u?.id||null,su:ACC.su,conflict:ACC.cl?.rev||null}));
   const click=async k=>page.locator('button[data-k="'+k+'"]').click();
@@ -87,13 +97,17 @@ async function run(name,engine,options,origin){
   await page.reload();await ready();assert.equal((await state()).nick,'Convidado');
   await login('A');assert.notEqual((await state()).nick,'Convidado');assert.equal(saves().length,0);
   await settings();await page.evaluate(()=>{PF.nick='Jogador A'});
+  dropNextSaveResponse=true;
+  await click('accPut');await page.waitForFunction(()=>!ACC.busy&&ACC.rev===0);
+  assert.equal(cloud.get('A').revision,1,'server committed despite the lost response');
   await click('accPut');await page.waitForFunction(()=>ACC.rev===1&&!ACC.busy);
+  assert.equal(saves().length,2);assert.equal(cloud.get('A').revision,1);assert.equal((history.get('A')||[]).length,0);
   assert.equal(JSON.parse(cloud.get('A').data.ls.mr_pf1).nick,'Jogador A');
   assert.equal(cloud.get('A').data.ls.mr_auth,undefined);
   // Force the real browser Storage API to reject a write. No stale upload is permitted.
   await page.evaluate(()=>{window.__mrSet=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k.endsWith(':mr_pf1'))throw new DOMException('test quota','QuotaExceededError');return window.__mrSet.call(this,k,v)};PF.nick='SemEspaco'});
   await click('accPut');await page.waitForFunction(()=>!ACC.busy&&ACC.m.includes('Nenhum progresso foi enviado'));
-  assert.equal(saves().length,1);assert.equal(cloud.get('A').revision,1);
+  assert.equal(saves().length,2);assert.equal(cloud.get('A').revision,1);
   await page.evaluate(()=>{Storage.prototype.setItem=window.__mrSet;delete window.__mrSet;PF.nick='Local Novo';pfSave()});
   // Another device commits revision 2. Our stale write cannot overwrite it.
   const previous=clone(cloud.get('A'));history.set('A',[previous]);
@@ -105,12 +119,12 @@ async function run(name,engine,options,origin){
   assert.equal(cloud.get('A').revision,2);
   await page.locator('button[data-k="accOut"]').waitFor({state:'visible'});
   await click('accUse');await page.waitForFunction(()=>typeof ACC!=='undefined'&&ACC.rev===2&&typeof PF!=='undefined'&&PF.nick==='Nuvem Nova'&&document.readyState==='complete');
-  await settings();await click('accHistory');await page.getByRole('dialog',{name:'Histórico de progresso'}).waitFor({state:'visible'});
+  await ready();await settings();await click('accHistory');await page.getByRole('dialog',{name:'Histórico de progresso'}).waitFor({state:'visible'});
   await page.getByLabel('Versão anterior').selectOption('1');
   page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Recuperar versão'}).click();
   await page.waitForFunction(()=>typeof ACC!=='undefined'&&ACC.rev===3&&typeof PF!=='undefined'&&PF.nick==='Jogador A'&&document.readyState==='complete');
   assert.equal(cloud.get('A').revision,3);
-  await settings();await click('accOut');
+  await ready();await settings();await click('accOut');
   await page.waitForFunction(()=>typeof MRStorage!=='undefined'&&MRStorage.owner==='guest'&&typeof PF!=='undefined'&&PF.nick==='Convidado'&&document.readyState==='complete');
   await login('B');assert.notEqual((await state()).nick,'Jogador A');assert.equal(cloud.has('B'),false);
   await settings();await page.evaluate(()=>{PF.nick='Jogador B'});await click('accPut');

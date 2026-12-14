@@ -1,7 +1,7 @@
 name: Foundation rebuild checks
 on:
   push:
-    branches: [foundation-independent, foundation-browser-validation]
+    branches: [foundation-independent, foundation-browser-validation, core-stability-progression]
     paths:
       - 'foundation/rebuild/**'
       - 'index.html'

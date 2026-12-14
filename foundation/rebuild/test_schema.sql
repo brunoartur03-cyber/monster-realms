@@ -20,6 +20,10 @@ do $$ declare r jsonb; begin
  if r->>'ok'<>'true' or r->>'revision'<>'1' then raise exception 'first save failed: %',r; end if;
  r:=public.mr_save_progress('{"mr":1,"ls":{"mr_pf1":"first"}}',1);
  if r->>'revision'<>'1' then raise exception 'identical save not idempotent'; end if;
+ -- Retry an initial commit whose HTTP response was lost: no new history or revision.
+ r:=public.mr_save_progress('{"mr":1,"ls":{"mr_pf1":"first"}}',0);
+ if r->>'ok' is distinct from 'true' or r->>'revision' is distinct from '1' then raise exception 'lost response retry failed: %',r; end if;
+ if public.mr_progress_history() is distinct from '[]'::jsonb then raise exception 'retry created history'; end if;
  r:=public.mr_save_progress('{"mr":1,"ls":{"mr_pf1":"stale"}}',0);
  if r->>'conflict'<>'true' then raise exception 'stale save accepted'; end if;
  begin
@@ -50,6 +54,11 @@ set local role authenticated;
 do $$ declare r jsonb; begin
  r:=public.mr_save_progress('{"mr":1,"ls":{"mr_pf1":"second","mr_deck3_Ab_1":"deck"}}',1);
  if r->>'revision'<>'2' then raise exception 'second version failed'; end if;
+ r:=public.mr_save_progress('{"mr":1,"ls":{"mr_pf1":"second","mr_deck3_Ab_1":"deck"}}',1);
+ if r->>'ok' is distinct from 'true' or r->>'revision' is distinct from '2' then raise exception 'second commit retry failed: %',r; end if;
+ if jsonb_array_length(public.mr_progress_history())<>1 then raise exception 'retry duplicated previous save'; end if;
+ r:=public.mr_save_progress('{"mr":1,"ls":{"mr_pf1":"second","mr_deck3_Ab_1":"deck"}}',0);
+ if r->>'conflict' is distinct from 'true' then raise exception 'older expected revision accepted'; end if;
  r:=public.mr_progress_version(1);
  if r#>>'{data,ls,mr_pf1}'<>'first' then raise exception 'previous save missing'; end if;
 end $$;

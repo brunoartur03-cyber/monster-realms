@@ -44,9 +44,9 @@ async function accGet(){return await mrCloud('mr_load_progress',{})}
 async function accPut(){
  if(!ACC.u||ACC.saving)throw new Error('Save ocupado');
  if(!Number.isSafeInteger(ACC.rev)||ACC.rev<0)throw new Error('Revisão inválida');
- ACC.saving=true;const uid=ACC.u.id;
+ ACC.saving=true;const uid=ACC.u.id,expected=ACC.rev;
  try{
-  if(pfSave()!==true){const e=new Error('Não foi possível salvar neste aparelho. Nenhum progresso foi enviado à nuvem.');e.code='local_save';throw e}const r=await mrCloud('mr_save_progress',{p_data:accSnap(),p_expected:ACC.rev});
+  if(pfSave()!==true){const e=new Error('Não foi possível salvar neste aparelho. Nenhum progresso foi enviado à nuvem.');e.code='local_save';throw e}const r=await mrCloud('mr_save_progress',{p_data:accSnap(),p_expected:expected});
   if(!ACC.u||ACC.u.id!==uid)throw new Error('Conta alterada');
   if(r&&r.conflict){
    ACC.su='';accStore();
@@ -55,7 +55,7 @@ async function accPut(){
    ACC.cl=row?{t:row.updated_at,d:row.data,rev:row.revision}:null;
    const e=new Error('Outro aparelho salvou primeiro. Escolha qual progresso manter.');e.code='conflict';throw e;
   }
-  if(!r||r.ok!==true||!Number.isSafeInteger(r.revision))throw new Error('Resposta inválida do servidor');
+  if(!r||r.ok!==true||!Number.isSafeInteger(r.revision)||r.revision<1||r.revision<expected||r.revision-expected>1)throw new Error('Resposta inválida do servidor');
   ACC.rev=r.revision;ACC.su=uid;ACC.cl=null;accStore();
  }finally{ACC.saving=false}
 }
@@ -161,6 +161,24 @@ async function mrHistoryOpen(){
  html=html.replace(/<script>([\s\S]*?)<\/script>/gi,(_,code)=>'<script>'+code.replace(/\blocalStorage\b/g,'MRStorage')+'</script>');
  const boot='<script>const MRStorage=('+makeStorage.toString()+')(window.localStorage,window.sessionStorage);</script>';
  html=html.replace(/<script>/i,boot+'<script>');
+ // The cinematic is optional. Provide a real user-operated escape hatch and a
+ // bounded fallback even when a browser cannot decode or start the video.
+ const introGuard=String.raw`<script>(function(){
+ function init(){
+  const overlay=document.getElementById('intro'),video=document.getElementById('ivid');
+  if(!overlay||!video)return;
+  const skip=document.createElement('button');skip.type='button';skip.textContent='Pular abertura';skip.setAttribute('aria-label','Pular abertura');
+  skip.style.cssText='position:absolute;right:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:2147483647;padding:12px 20px;border:1px solid #fff;border-radius:12px;background:#19152a;color:#fff;font:16px system-ui;cursor:pointer';
+  const dismiss=()=>{if(!document.querySelector('#app')?.childElementCount)return;try{video.pause()}catch(e){}overlay.style.setProperty('display','none','important')};
+  skip.addEventListener('click',e=>{e.stopPropagation();dismiss()});
+  overlay.appendChild(skip);
+  video.addEventListener('error',dismiss,{once:true});
+  if(video.error)dismiss();
+  setTimeout(dismiss,12000);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+ })();</script>`;
+ once('</body>',introGuard+'</body>');
  if(/ftzlgvnrymvvynlgmooi\.supabase\.co/.test(html))throw Error('Legacy host remaining');
  return html;
 }
