@@ -95,6 +95,21 @@ async function run(name,engine,options,origin){
   assert.equal((await state()).owner,'guest');
   await page.evaluate(()=>{PF.nick='Convidado';if(!pfSave())throw Error('guest write failed')});
   await page.reload();await ready();assert.equal((await state()).nick,'Convidado');
+  // Real game engine: start the AI turn, reject a repeated request, then
+  // restart before its initial delay completes. The replacement must not gain
+  // energy, cards or an extra turn from the abandoned match.
+  const battle=await page.evaluate(async()=>{
+   init(true);const abandoned=G;
+   const first=endTurn(),turnAfterFirst=G.tc;
+   await endTurn();const duplicateRejected=G.tc===turnAfterFirst;
+   init(true);const fresh=G,before=[G.tc,G.t,G.p[0].ess,G.p[1].hand.length,busy];
+   await first;
+   const after=[G.tc,G.t,G.p[0].ess,G.p[1].hand.length,busy];
+   const same=G===fresh&&G!==abandoned;
+   G.guide=null;scr='lobby';render();
+   return {duplicateRejected,same,before,after};
+  });
+  assert.equal(battle.duplicateRejected,true);assert.equal(battle.same,true);assert.deepEqual(battle.after,battle.before);
   await login('A');assert.notEqual((await state()).nick,'Convidado');assert.equal(saves().length,0);
   await settings();await page.evaluate(()=>{PF.nick='Jogador A'});
   dropNextSaveResponse=true;
