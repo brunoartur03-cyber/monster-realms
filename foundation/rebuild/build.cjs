@@ -163,6 +163,7 @@ async function mrHistoryOpen(){
  html=html.replace(/<script>/i,boot+'<script>');
  // The cinematic is optional. Provide a real user-operated escape hatch and a
  // bounded fallback even when a browser cannot decode or start the video.
+ html=require('./battle.cjs').patchBattle(html);
  const introGuard=String.raw`<script>(function(){
  function init(){
   const overlay=document.getElementById('intro'),video=document.getElementById('ivid');

@@ -43,3 +43,8 @@ References: https://supabase.com/docs/guides/database/postgres/row-level-securit
 - The adapter rejects unexpected jumps or rollbacks in save response revisions. The isolated browser test simulates the server committing a save but the client losing the HTTP response, and retries explicitly.
 - The generated beta has a visible skip control for the opening cinematic, a media-error escape and a 12-second fallback once the game is rendered. The original index.html is not changed. Browser checks interact with the real skip control when the overlay is visible.
 - Existing installations are not migrated by this clean-schema change; no live database deployment is performed. CI results and actual isolated Supabase OAuth/REST testing remain release gates.
+
+## Battle Engine 2.0 — offline stability slice
+- Generated independent beta only: coin timers and AI continuations are tied to their originating match and turn. Double turn requests and stale summon/spell selections are rejected. Selected monsters must remain alive, on the field and ready before attacking.
+- The AI estimates retaliation using the existing combat rule: surviving stronger attackers retaliate only when not defending; defense guard is removed when switching to attack. No card stats or reward amounts were changed.
+- New Node regression tests exercise the transformed engine using controlled timers and synthetic state. The existing Chromium/WebKit browser checks still exercise progress and account isolation. Dedicated real gameplay browser scenarios and live backend/competitive validation remain pending. No deployment or main changes.

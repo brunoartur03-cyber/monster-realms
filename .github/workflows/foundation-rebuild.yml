@@ -1,7 +1,7 @@
 name: Foundation rebuild checks
 on:
   push:
-    branches: [foundation-independent, foundation-browser-validation, core-stability-progression]
+    branches: [foundation-independent, foundation-browser-validation, core-stability-progression, battle-engine-2]
     paths:
       - 'foundation/rebuild/**'
       - 'index.html'
@@ -34,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Browser adapter tests (Node)
-        run: node --test foundation/rebuild/test_build.cjs
+        run: node --test foundation/rebuild/test_build.cjs foundation/rebuild/test_battle.cjs
       - name: Apply clean schema to disposable PostgreSQL
         run: |
           psql -v ON_ERROR_STOP=1 -f foundation/rebuild/ci_auth_mock.sql
