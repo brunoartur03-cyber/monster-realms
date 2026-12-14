@@ -1,7 +1,7 @@
 name: Foundation rebuild checks
 on:
   push:
-    branches: [foundation-independent, foundation-browser-validation, core-stability-progression, battle-engine-2]
+    branches: [foundation-independent, foundation-browser-validation, core-stability-progression, battle-engine-2, battle-integrity-3]
     paths:
       - 'foundation/rebuild/**'
       - 'index.html'
