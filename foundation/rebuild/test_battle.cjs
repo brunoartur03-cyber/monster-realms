@@ -30,7 +30,7 @@ test('leaving the battle or ending it before the AI delay prevents actions',asyn
  }
 });
 test('AI finishing after the match changes never advances replacement match',async()=>{
- const h=harness();let done;h.ctx.aiPlay=()=>new Promise(r=>done=r);const p=h.ctx.endTurn();h.sleeps.shift()();await Promise.resolve();await Promise.resolve();
+ const h=harness();let done,entered;const started=new Promise(r=>entered=r);h.ctx.aiPlay=()=>new Promise(r=>{done=r;entered()});const p=h.ctx.endTurn();h.sleeps.shift()();await started;
  assert.equal(typeof done,'function');h.ctx.G=h.match();h.ctx.busy=true;done();await p;assert.equal(h.ctx.G.tc,1);assert.equal(h.ctx.busy,true);
 });
 test('coin callbacks cannot modify replacement toss or resolve a flip twice',()=>{
