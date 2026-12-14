@@ -62,14 +62,28 @@ async function accPut(){
 function accApply(d,rev){
  if(!ACC.u||!d||d.mr!==1||!d.ls||Array.isArray(d.ls)||typeof d.ls!=='object'||!Number.isSafeInteger(rev)||rev<1)throw new Error('Save inválido');
  const keys=Object.keys(d.ls);
- if(keys.some(k=>!mrSafeKey(k)||typeof d.ls[k]!=='string'))throw new Error('Save contém dados não permitidos');
+ if(Object.keys(d).some(k=>k!=='mr'&&k!=='ls')||keys.some(k=>!mrSafeKey(k)||typeof d.ls[k]!=='string'))throw new Error('Save contém dados não permitidos');
  const backup=accSnap().ls;
- try{
-  Object.keys(backup).forEach(k=>localStorage.removeItem(k));
-  keys.forEach(k=>localStorage.setItem(k,d.ls[k]));
- }catch(e){
-  try{keys.forEach(k=>localStorage.removeItem(k));Object.keys(backup).forEach(k=>localStorage.setItem(k,backup[k]))}catch(x){}
-  throw new Error('Não foi possível restaurar o armazenamento local');
+ // Suspend autosave before changing any local data. A failed restore must never
+ // turn a partial local snapshot into the next cloud revision.
+ ACC.su='';accStore();
+ const matches=expected=>{
+  const actual=accSnap().ls;
+  return Object.keys(actual).length===Object.keys(expected).length&&Object.keys(expected).every(k=>actual[k]===expected[k]);
+ };
+ const replace=expected=>{
+  // Write changed/new values before removing stale keys, minimizing the
+  // destructive part of a restore when storage is blocked or out of quota.
+  for(const k of Object.keys(expected))if(localStorage.getItem(k)!==expected[k])localStorage.setItem(k,expected[k]);
+  for(const k of Object.keys(accSnap().ls))if(!Object.prototype.hasOwnProperty.call(expected,k))localStorage.removeItem(k);
+  if(!matches(expected))throw new Error('Storage verification failed during restore');
+ };
+ try{replace(d.ls)}
+ catch(e){
+  let recovered=false;
+  try{replace(backup);recovered=true}catch(x){}
+  ACC.su='';accStore();
+  throw new Error(recovered?'Não foi possível restaurar o armazenamento local. Progresso anterior preservado; salvamento automático pausado.':'Falha ao restaurar e verificar o progresso anterior. Não salve na nuvem; reabra o progresso da conta.');
  }
  ACC.rev=rev;ACC.su=ACC.u.id;ACC.cl=null;accStore();location.reload();
 }
