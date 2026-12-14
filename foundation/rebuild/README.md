@@ -53,3 +53,9 @@ References: https://supabase.com/docs/guides/database/postgres/row-level-securit
 - Coin-choice and flip delays now use the original pause-aware sleep; duplicate AI choice scheduling is rejected and callbacks retain the originating match identity. A new match clears the prior surrender confirmation.
 - Local result settlement is idempotent within a match, and level rewards require an integer unlocked level from 2 through the appropriate maximum. Existing XP thresholds, reward amounts and card statistics remain unchanged.
 - Node regression tests and Chromium/WebKit scenarios cover the changes. Browser tests use simulated accounts and backend; no real Supabase or production deployment. Local progression remains untrusted for competitive rewards.
+
+## Progress Recovery 4 — verified local restoration
+- The generated beta suspends automatic cloud saves before applying a cloud snapshot, rejects unexpected top-level snapshot fields, writes changed values before removing stale keys, and verifies the complete local snapshot before acknowledging the restore or reloading.
+- If a storage operation throws or silently fails, restoration attempts to recover and verify the previous local snapshot. If that recovery cannot be verified, the player sees an explicit warning not to save to the cloud. Autosave remains paused in either failure case.
+- Five new Node regressions cover silent writes, partial restores, rollback verification failure, unexpected snapshot fields, and a cloud history restore that commits remotely but fails locally.
+- This reduces storage-related data loss risk but cannot guarantee rollback when the device refuses all storage operations. Real Supabase testing and physical-device validation remain pending; the production game and database are unchanged.
