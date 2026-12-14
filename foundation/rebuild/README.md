@@ -48,3 +48,8 @@ References: https://supabase.com/docs/guides/database/postgres/row-level-securit
 - Generated independent beta only: coin timers and AI continuations are tied to their originating match and turn. Double turn requests and stale summon/spell selections are rejected. Selected monsters must remain alive, on the field and ready before attacking.
 - The AI estimates retaliation using the existing combat rule: surviving stronger attackers retaliate only when not defending; defense guard is removed when switching to attack. No card stats or reward amounts were changed.
 - New Node regression tests exercise the transformed engine using controlled timers and synthetic state. The existing Chromium/WebKit browser checks still exercise progress and account isolation. Dedicated real gameplay browser scenarios and live backend/competitive validation remain pending. No deployment or main changes.
+
+## Battle Integrity 3 — pause and local progression
+- Coin-choice and flip delays now use the original pause-aware sleep; duplicate AI choice scheduling is rejected and callbacks retain the originating match identity. A new match clears the prior surrender confirmation.
+- Local result settlement is idempotent within a match, and level rewards require an integer unlocked level from 2 through the appropriate maximum. Existing XP thresholds, reward amounts and card statistics remain unchanged.
+- Node regression tests and Chromium/WebKit scenarios cover the changes. Browser tests use simulated accounts and backend; no real Supabase or production deployment. Local progression remains untrusted for competitive rewards.
