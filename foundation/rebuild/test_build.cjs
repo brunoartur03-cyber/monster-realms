@@ -83,3 +83,41 @@ test('cloud response cannot advance or roll back the local revision arbitrarily'
  h.setReply({ok:true,revision:2});await assert.rejects(h.ctx.accPut(),/Resposta inválida/);assert.equal(h.ACC.rev,3);assert.equal(h.ACC.saving,false);
 });
 test('generated beta offers an explicit cinematic escape hatch',()=>{assert.ok(html.includes('Pular abertura'));assert.ok(html.includes('setTimeout(dismiss,12000)'))});
+
+test('silent storage write failure preserves previous progress and pauses autosave',()=>{
+ const h=harness();h.ACC.rev=2;h.ACC.su='A';
+ const store=h.ctx.MRStorage,write=store.setItem;
+ store.setItem=(k,v)=>{if(k==='mr_pf1'&&v==='new')return;write(k,v)};
+ assert.throws(()=>h.ctx.accApply({mr:1,ls:{mr_pf1:'new'}},3),/Progresso anterior preservado/);
+ assert.equal(h.map.get('mr_pf1'),'local');assert.equal(h.map.get('mr_deck3_S'),'deck');
+ assert.equal(h.ACC.rev,2);assert.equal(h.ACC.su,'');assert.equal(h.getReloads(),0);
+});
+test('partial restore rolls back changed keys and removes newly inserted keys',()=>{
+ const h=harness();h.ACC.rev=2;h.ACC.su='A';
+ const store=h.ctx.MRStorage,remove=store.removeItem;
+ store.removeItem=k=>{if(k==='mr_deck3_S')return;remove(k)};
+ assert.throws(()=>h.ctx.accApply({mr:1,ls:{mr_pf1:'new',mr_deck3_NEW:'new deck'}},3),/Progresso anterior preservado/);
+ assert.equal(h.map.get('mr_pf1'),'local');assert.equal(h.map.get('mr_deck3_S'),'deck');
+ assert.equal(h.map.has('mr_deck3_NEW'),false);assert.equal(h.map.get('mr_auth'),'TOKEN');
+ assert.equal(h.ACC.su,'');assert.equal(h.getReloads(),0);
+});
+test('unverifiable rollback warns rather than marking restore as completed',()=>{
+ const h=harness();h.ACC.rev=2;h.ACC.su='A';
+ const store=h.ctx.MRStorage,write=store.setItem;
+ store.setItem=(k,v)=>{if(k==='mr_pf1'&&v==='local')return;if(k==='mr_deck3_NEW')throw Error('quota');write(k,v)};
+ assert.throws(()=>h.ctx.accApply({mr:1,ls:{mr_pf1:'new',mr_deck3_NEW:'deck'}},3),/Não salve na nuvem/);
+ assert.equal(h.ACC.su,'');assert.equal(h.ACC.rev,2);assert.equal(h.getReloads(),0);
+});
+test('unexpected top-level snapshot fields are rejected before storage changes',()=>{
+ const h=harness();h.ACC.su='A';
+ assert.throws(()=>h.ctx.accApply({mr:1,ls:{mr_pf1:'new'},extra:true},3),/dados não permitidos/);
+ assert.equal(h.map.get('mr_pf1'),'local');assert.equal(h.ACC.su,'A');assert.equal(h.getReloads(),0);
+});
+test('historical restore committed by server but blocked locally does not reactivate autosave',async()=>{
+ const h=harness();h.ACC.rev=3;h.ACC.su='A';h.setReply({ok:true,revision:4});
+ const store=h.ctx.MRStorage,write=store.setItem;
+ store.setItem=(k,v)=>{if(k==='mr_pf1'&&v==='historic')return;write(k,v)};
+ await assert.rejects(h.ctx.mrHistoryRestore(1,3),/Progresso anterior preservado/);
+ assert.equal(h.calls.length,2);assert.equal(h.map.get('mr_pf1'),'local');assert.equal(h.ACC.rev,3);
+ assert.equal(h.ACC.su,'');assert.equal(h.ACC.saving,false);assert.equal(h.getReloads(),0);
+});
