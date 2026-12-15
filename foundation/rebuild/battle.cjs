@@ -108,7 +108,7 @@ async function aiPlay(){`);
  once("if(C[id].t==='m')summon(1,x.i,C[id].g>C[id].a);else cast(1,x.i,x.t||null);","if(C[id].t==='m')summon(1,x.i,g0.mrDifficulty==='hard'?mrHardSummonDefense(C[id],p,e):C[id].g>C[id].a);else cast(1,x.i,x.t||null);");
  once("s:(k?10:0)+d-(cd>=m.hp?8:0)-cd*.3","s:g0.mrDifficulty==='hard'?mrHardAttackScore(m,t,d,cd,e):(k?10:0)+d-(cd>=m.hp?8:0)-cd*.3");
  once("s:atk(m)*1.2+(e.hp<=atk(m)?30:0)","s:g0.mrDifficulty==='hard'?mrHardAttackScore(m,null,atk(m),0,e):atk(m)*1.2+(e.hp<=atk(m)?30:0)");
- once("o.sort((a,b)=>b.s-a.s);\n if(!o.length||o[0].s<0)","const choice=mrChoose(o,g0.mrDifficulty,Math.random,true);\n if(!choice||choice.s<0)");
+ once("o.sort((a,b)=>b.s-a.s);\nif(!o.length||o[0].s<0)","const choice=mrChoose(o,g0.mrDifficulty,Math.random,true);\nif(!choice||choice.s<0)");
  once("attack(1,m,o[0].t);G.log='Adversário atacou com '+A.n+'.'","attack(1,m,choice.t);G.log='Adversário atacou com '+A.n+'.'");
  once("function metaAct(k,i){if(cfgAct(k))return true;","function metaAct(k,i){if(k==='mrDifficulty'&&scr==='cfg'){const modes=['easy','normal','hard'];PF.aiDifficulty=modes[(modes.indexOf(mrDifficulty(PF.aiDifficulty))+1)%modes.length];pfSave();render();return true}if(cfgAct(k))return true;");
  once("${accHtml()}<div class=\"mt-c\"><div class=\"mt-i\"><b>Nick</b>","${accHtml()}<div class=\"mt-c\"><div class=\"mt-i\"><b>Dificuldade do duelo solo</b><small>Aprendiz, Normal ou Veterano · afeta apenas duelos livres contra a IA</small></div><button class=\"mb\" data-k=\"mrDifficulty\">${mrDifficultyLabel(PF.aiDifficulty)}</button></div><div class=\"mt-c\"><div class=\"mt-i\"><b>Nick</b>");
