@@ -95,6 +95,15 @@ async function run(name,engine,options,origin){
   assert.equal((await state()).owner,'guest');
   await page.evaluate(()=>{PF.nick='Convidado';if(!pfSave())throw Error('guest write failed')});
   await page.reload();await ready();assert.equal((await state()).nick,'Convidado');
+  // Use the real settings button and reload to check local persistence.
+  await settings();
+  const difficulty=page.locator('button[data-k="mrDifficulty"]');
+  assert.equal((await difficulty.textContent()).trim(),'Normal');
+  await difficulty.click();assert.equal((await difficulty.textContent()).trim(),'Veterano');
+  await page.reload();await ready();await settings();
+  assert.equal((await difficulty.textContent()).trim(),'Veterano');
+  await difficulty.click();assert.equal((await difficulty.textContent()).trim(),'Aprendiz');
+  await difficulty.click();assert.equal((await difficulty.textContent()).trim(),'Normal');
   // Real game engine: start the AI turn, reject a repeated request, then
   // restart before its initial delay completes. The replacement must not gain
   // energy, cards or an extra turn from the abandoned match.
