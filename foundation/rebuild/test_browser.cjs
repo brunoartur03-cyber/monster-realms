@@ -104,6 +104,24 @@ async function run(name,engine,options,origin){
   assert.equal((await difficulty.textContent()).trim(),'Veterano');
   await difficulty.click();assert.equal((await difficulty.textContent()).trim(),'Aprendiz');
   await difficulty.click();assert.equal((await difficulty.textContent()).trim(),'Normal');
+  // Actual catalog, settings persistence and free-solo isolation.
+  const style=page.locator('button[data-k="mrStyle"]');
+  assert.equal((await style.textContent()).trim(),'Aleatório');
+  await style.click();assert.equal((await style.textContent()).trim(),'Agressivo');
+  await page.reload();await ready();await settings();
+  assert.equal((await style.textContent()).trim(),'Agressivo');
+  const decks=await page.evaluate(()=>{
+   const all=Object.keys(MR_GUARDIANS).map(k=>{
+    const deck=mrDeckFor(k,DPRE,C,CHS),counts={};deck.forEach(id=>counts[id]=(counts[id]||0)+1);
+    return deck.length===30&&Object.keys(counts).every(id=>C[id]&&DPRE[CHS[k].el][id]&&counts[id]<=3);
+   });
+   init(false);const solo=G.mrStyle==='aggro'&&OPP==='f'&&G.p[1].tot===30;
+   const shown=tossHtml().includes('Agressivo');
+   init(true);const tutorial=G.mrStyle===null;
+   scr='cfg';render();return {all:all.every(Boolean),solo,shown,tutorial};
+  });
+  assert.deepEqual(decks,{all:true,solo:true,shown:true,tutorial:true});
+  await page.evaluate(()=>{PF.aiStyle='random';pfSave();render()});
   // Real game engine: start the AI turn, reject a repeated request, then
   // restart before its initial delay completes. The replacement must not gain
   // energy, cards or an extra turn from the abandoned match.
