@@ -59,3 +59,9 @@ References: https://supabase.com/docs/guides/database/postgres/row-level-securit
 - If a storage operation throws or silently fails, restoration attempts to recover and verify the previous local snapshot. If that recovery cannot be verified, the player sees an explicit warning not to save to the cloud. Autosave remains paused in either failure case.
 - Five new Node regressions cover silent writes, partial restores, rollback verification failure, unexpected snapshot fields, and a cloud history restore that commits remotely but fails locally.
 - This reduces storage-related data loss risk but cannot guarantee rollback when the device refuses all storage operations. Real Supabase testing and physical-device validation remain pending; the production game and database are unchanged.
+
+## Battle Experience 5 — solo AI difficulty
+- Settings > Dificuldade do duelo solo cycles Aprendiz, Normal and Veterano. The chosen difficulty persists in the local profile and is captured when a free solo match starts. Tutorial, tower and ranked mode rules are unchanged.
+- Aprendiz varies among up to three eligible actions; Normal preserves the previous greedy strategy; Veterano prioritizes lethal guardian damage, threatening exposed monsters, survival and defensive summons under pressure. These are heuristics, not a perfect search engine. No extra cards, essence or monster stats are granted by these modes.
+- Free solo victory awards 8 coins/20% level XP in Aprendiz, 10/25% in Normal, and 15/35% in Veterano; defeat retains 0 coins/10% XP. The result overlay states the mode and XP. These are provisional local-only balance values, not verified competitive currency.
+- Five Node regression tests and an actual browser settings/persistence scenario were added. Full-match playtesting and balance tuning are still required. No main changes, deployment or real database writes.
