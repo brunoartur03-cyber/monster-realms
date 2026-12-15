@@ -106,3 +106,31 @@ test('difficulty control, mode isolation and feedback are integrated into genera
  assert.ok(html.includes('mrHardAttackScore(m,t,d,cd,e)'));
  assert.ok(html.includes('XP para o nível atual'));
 });
+
+test('archetypes default safely, avoid mirrors where possible, and keep boss opt-in',()=>{
+ const c=harness().ctx;
+ assert.equal(c.mrStyle('unknown'),'random');assert.equal(c.mrStyle('constructor'),'random');
+ assert.equal(c.mrPickOpponent('aggro','r','m',()=>0),'f');
+ assert.equal(c.mrPickOpponent('guardian','r','r',()=>0),'w');
+ assert.equal(c.mrPickOpponent('random','z','m',()=>0),'f');
+ assert.equal(c.mrPickOpponent('boss','r','m',()=>0),'z');
+ assert.equal(c.mrStyleLabel('elemental'),'Elemental');
+});
+test('archetype decks are separate arrays with strict card and copy validation',()=>{
+ const c=harness().ctx,ids=['cin','fag','pir','vor','chm','fur','ard','hel','tem','ing'];
+ const base=Object.fromEntries(ids.map(id=>[id,3])),cards=Object.fromEntries(ids.map(id=>[id,{}]));
+ const deck=c.mrDeckFor('f',{F:base},cards,{f:{el:'F'}});
+ assert.equal(deck.length,30);assert.equal(new Set(deck).size,10);
+ deck.pop();assert.equal(c.mrDeckFor('f',{F:base},cards,{f:{el:'F'}}).length,30);
+ assert.throws(()=>c.mrDeckFor('f',{F:base},{},{f:{el:'F'}}),/Invalid AI deck card/);
+ assert.throws(()=>c.mrDeckFor('r',{R:{a:30}},{a:{}},{r:{el:'R'}}),/Invalid AI deck size/);
+});
+test('styles bias only existing actions and do not change default strategy',()=>{
+ const c=harness().ctx,m={t:'m',a:3,g:1,h:3,c:2},tank={t:'m',a:2,g:2,h:6,c:3},p={hp:25,f:[]};
+ assert.equal(c.mrStyleScore(null,m,'x',p,p),0);
+ assert.ok(c.mrStyleScore('aggro',m,'x',p,p)>c.mrStyleScore('aggro',tank,'x',p,p));
+ assert.ok(c.mrStyleScore('guardian',tank,'x',p,p)>c.mrStyleScore('guardian',m,'x',p,p));
+ assert.equal(c.mrStyleScore('control',{t:'s'},'gel',p,p),4);
+ assert.equal(c.mrStyleDefense('guardian',tank,p,p,false),true);
+ assert.equal(c.mrStyleDefense(null,tank,p,p,false),false);
+});
