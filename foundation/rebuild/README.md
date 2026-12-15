@@ -65,3 +65,18 @@ References: https://supabase.com/docs/guides/database/postgres/row-level-securit
 - Aprendiz varies among up to three eligible actions; Normal preserves the previous greedy strategy; Veterano prioritizes lethal guardian damage, threatening exposed monsters, survival and defensive summons under pressure. These are heuristics, not a perfect search engine. No extra cards, essence or monster stats are granted by these modes.
 - Free solo victory awards 8 coins/20% level XP in Aprendiz, 10/25% in Normal, and 15/35% in Veterano; defeat retains 0 coins/10% XP. The result overlay states the mode and XP. These are provisional local-only balance values, not verified competitive currency.
 - Five Node regression tests and an actual browser settings/persistence scenario were added. Full-match playtesting and balance tuning are still required. No main changes, deployment or real database writes.
+
+## Strategic Decks 6
+
+Free solo now supports a persisted opponent style setting (random, aggressive, guardian,
+control, elemental, balanced, boss). Random excludes boss; an explicit style selects a
+compatible existing guardian, avoiding mirror matches where possible. Six curated variants
+reuse cards in their original elemental preset; other guardians retain their 30-card presets.
+The deck builder enforces known cards, exactly 30 cards and at most three copies.
+Style biases existing legal summon/spell scores and initial defense choices; difficulty,
+card statistics, HP, energy and rewards are unchanged. Boss is a thematic opt-in profile,
+not a campaign boss with new mechanics. The coin toss shows the chosen style and difficulty.
+Tutorial, tower, ranked and online remain outside the new free-solo selection.
+Node regression tests and Chromium/WebKit checks cover deck validation and setting persistence.
+No production deployment or database migration is part of this update; gameplay balance
+still needs manual playtesting.
