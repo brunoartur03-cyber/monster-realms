@@ -55,7 +55,7 @@ test('a completed result only credits coins, XP and statistics once',()=>{
 test('level reward and surrender confirmation guards are installed',()=>{
  assert.ok(html.includes('!Number.isSafeInteger(L)||L<2||L>CHR_MAX'));
  assert.ok(html.includes('!Number.isSafeInteger(L)||L<2||L>WORLD_MAX'));
- assert.ok(html.includes('PS=sel=pend=null;busy=false;SURR_T=0;if(gd)'));
+ assert.ok(html.includes('PS=sel=pend=null;busy=false;SURR_T=0;G.mrDifficulty='));
 });
 test('retaliation estimate matches attack rules',()=>{
  const h=harness(),m={id:'a',a:3,g:1,def:true},t={id:'b',a:5,g:1,def:false};
@@ -65,4 +65,44 @@ test('retaliation estimate matches attack rules',()=>{
 test('selection guards are installed in actual generated engine',()=>{
  assert.ok(html.includes('PS={h:i,id,g:G,turn:G.tc}'));assert.ok(html.includes('p.hand[h]!==choice.id'));
  assert.ok(html.includes('pend.g!==G||pend.turn!==G.tc'));assert.ok(html.includes('!p.f.includes(sel)||sel.hp<=0||!ready(sel)'));
+});
+
+test('difficulty defaults safely and easy varies only within eligible choices',()=>{
+ const h=harness(),c=h.ctx,options=[{s:2},{s:9},{s:5},{s:-3}];
+ assert.equal(c.mrDifficulty('invalid'),'normal');assert.equal(c.mrDifficultyLabel('hard'),'Veterano');
+ assert.equal(c.mrChoose(options,'normal').s,9);assert.equal(c.mrChoose(options,'hard').s,9);
+ assert.equal(c.mrChoose(options,'easy',()=>.99,true).s,2);
+ assert.equal(c.mrChoose([{s:-2},{s:-3}],'easy',()=>.99,true).s,-2);
+ assert.equal(c.mrChoose([],'hard'),null);
+});
+test('hard strategy values lethal spill and avoids unnecessary losses',()=>{
+ const c=harness().ctx,m={a:4,hp:4},threat={a:6,hp:3,def:false},defender={a:6,hp:3,def:true};
+ assert.equal(c.mrHardAttackScore(m,threat,3,0,{hp:6}),10000);
+ assert.ok(c.mrHardAttackScore(m,defender,3,0,{hp:6})<10000);
+ assert.ok(c.mrHardAttackScore(m,threat,1,5,{hp:20})<0);
+ assert.equal(c.mrHardAttackScore(m,null,4,0,{hp:4}),10000);
+});
+test('hard spells choose legal lethal guardian or exposed monster targets',()=>{
+ const c=harness().ctx,hidden={a:10,hp:1,veil:true},exposed={a:5,hp:2,def:false};
+ const p={f:[]},e={hp:3,f:[hidden,exposed]};
+ assert.equal(c.mrHardSpell('rai',false,p,e).t.m,null);
+ assert.equal(c.mrHardSpell('gel',false,p,e).t.m,exposed);
+ assert.equal(c.mrHardSpell('chm',false,p,{hp:20,f:[hidden]}),false);
+ assert.equal(c.mrHardSummonDefense({g:2,a:3},{hp:6},{f:[exposed]}),true);
+});
+test('solo difficulty rewards are captured and paid once; other modes stay unchanged',()=>{
+ const h=harness(),c=h.ctx;c.RANK=null;c.TOW={on:false};c.PF={c:0};const xp=[];
+ c.inc=()=>{};c.gainXP=n=>xp.push(n);c.pfSave=()=>{};c.accAuto=()=>{};
+ vm.runInContext(segment('function endStats(){','function ovHtml(){'),c);
+ for(const [mode,coins,amount] of [['easy',8,20],['normal',10,25],['hard',15,35],[null,10,25]]){
+  c.G=h.match();c.G.mrDifficulty=mode;c.G.over='win';const prev=c.PF.c;c.endStats();c.endStats();
+  assert.equal(c.PF.c-prev,coins);assert.equal(xp.at(-1),amount);assert.equal(c.G.mrXp,amount);
+ }
+ c.G=h.match();c.G.mrDifficulty='hard';c.G.over='lose';const prev=c.PF.c;c.endStats();assert.equal(c.PF.c,prev);assert.equal(xp.at(-1),10);
+});
+test('difficulty control, mode isolation and feedback are integrated into generated game',()=>{
+ assert.ok(html.includes('data-k="mrDifficulty"'));
+ assert.ok(html.includes('(!gd&&!RANK&&!TOW.on)?mrDifficulty(PF.aiDifficulty):null'));
+ assert.ok(html.includes('mrHardAttackScore(m,t,d,cd,e)'));
+ assert.ok(html.includes('XP para o nível atual'));
 });
