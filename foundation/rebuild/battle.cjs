@@ -10,6 +10,58 @@ function mrAiCurrent(g,turn){return mrBattleCurrent(g)&&g.t===1&&g.tc===turn}
 function mrTossCurrent(g,t,phase){return mrBattleCurrent(g)&&g.toss===t&&t.st===phase}
 // Solo difficulty is captured at match creation; tower, tutorial and ranked
 // modes retain their existing rules and rewards.
+// Archetypes select a guardian and a legal 30-card deck; no stats or rewards change.
+const MR_STYLES={random:'Aleatório',aggro:'Agressivo',guardian:'Guardião',control:'Controle',elemental:'Elemental',balanced:'Equilibrado',boss:'Chefe'};
+const MR_GUARDIANS={f:'aggro',r:'guardian',w:'guardian',i:'control',o:'control',v:'control',l:'elemental',b:'elemental',m:'balanced',h:'balanced',z:'boss'};
+function mrStyle(value){return Object.prototype.hasOwnProperty.call(MR_STYLES,value)?value:'random'}
+function mrStyleLabel(value){return MR_STYLES[mrStyle(value)]}
+function mrPickOpponent(mode,fallback,self,rng=Math.random){
+ mode=mrStyle(mode);
+ const all=Object.keys(MR_GUARDIANS).filter(k=>mode==='random'?MR_GUARDIANS[k]!=='boss':MR_GUARDIANS[k]===mode);
+ const other=all.filter(k=>k!==self),pool=other.length?other:all;
+ return mode==='random'&&pool.includes(fallback)?fallback:pool[Math.min(pool.length-1,Math.max(0,Math.floor(rng()*pool.length)))];
+}
+function mrDeckFor(guardian,presets,cards,characters){
+ const el=characters[guardian].el,base=presets[el];
+ // Curated variations use only cards from the guardian's original preset.
+ const variants={
+  f:['cin','fag','pir','vor','chm','fur','ard','hel','tem','ing'],
+  i:['gla','flo','fil','ger','mur','alf','cri','urs','nev','gel'],
+  o:['som','esp','vul','ban','dre','mal','umb','gol','veu','ecl'],
+  l:['cen','ele','tro','ful','rai','sob','vol','cob','des','pil'],
+  h:['lum','pas','aur','sac','luz','alb','anj','hal','rad','jus'],
+  m:['som','esp','vul','ban','dre','mal','umb','gol','cei','lic']
+ };
+ const ids=variants[guardian];
+ const deck=ids?ids.flatMap(id=>[id,id,id]):Object.keys(base).flatMap(id=>Array(base[id]).fill(id));
+ const counts={};
+ for(const id of deck){if(!cards[id]||!base[id])throw Error('Invalid AI deck card: '+id);counts[id]=(counts[id]||0)+1}
+ if(deck.length!==30||Object.values(counts).some(n=>n>3))throw Error('Invalid AI deck size');
+ return deck;
+}
+function mrStyleScore(style,card,id,own,enemy){
+ if(!style)return 0;
+ if(card.t==='m'){
+  if(style==='aggro')return card.a*.55+(card.c<=2?2:0);
+  if(style==='guardian')return card.g*.7+card.h*.25;
+  if(style==='control')return card.sf||card.sfa||card.sd||card.sa||card.ab?.f?.some(x=>['freeze','freezeAll','pois','dmgMon'].includes(x[0]))?2:0;
+  if(style==='elemental')return (card.pa||card.sb||card.ab?.f?.some(x=>['buff','guardAll'].includes(x[0]))?2:0);
+  if(style==='boss')return card.a*.5+card.h*.2;
+  return 0;
+ }
+ if(style==='aggro')return ['chm','rai','ing','fur'].includes(id)?3:0;
+ if(style==='guardian')return ['mur','luz','veu','ben'].includes(id)?4:0;
+ if(style==='control')return ['gel','nev','mal','dre','pil','ecl','des','tem'].includes(id)?4:0;
+ if(style==='elemental')return ['uiv','fur','sob','cha'].includes(id)?2:0;
+ if(style==='boss')return ['chm','tem','ing'].includes(id)?2:0;
+ return 0;
+}
+function mrStyleDefense(style,card,own,enemy,hard){
+ const base=hard?mrHardSummonDefense(card,own,enemy):card.g>card.a;
+ if(style==='guardian'&&card.g>=card.a&&card.g>0)return true;
+ if(style==='aggro'&&card.a>=card.g&&own.hp>8)return false;
+ return base;
+}
 function mrDifficulty(value){return ['easy','normal','hard'].includes(value)?value:'normal'}
 function mrDifficultyLabel(value){return {easy:'Aprendiz',normal:'Normal',hard:'Veterano'}[mrDifficulty(value)]}
 function mrChoose(options,mode,rng=Math.random,positive=false){
@@ -120,6 +172,18 @@ async function aiPlay(){`);
  // Level 1 is the starting level, not a reward; reject non-integer or invalid requests.
  once("if(PF.lcl[key]||L>cl.L)","if(!Number.isSafeInteger(L)||L<2||L>CHR_MAX||PF.lcl[key]||L>cl.L)");
  once("if(PF.wl[L]||L>wl.L)","if(!Number.isSafeInteger(L)||L<2||L>WORLD_MAX||PF.wl[L]||L>wl.L)");
+
+ // Strategic Decks 6: free solo only; existing ranked/tower/tutorial/online rules stay intact.
+ once("OPP=(RANK&&RANK.chr)?RANK.chr:metaOpp();OEL=CHS[OPP].el;","const mrSolo=!gd&&!RANK&&!TOW.on;OPP=(RANK&&RANK.chr)?RANK.chr:metaOpp();if(mrSolo)OPP=mrPickOpponent(PF.aiStyle,OPP,CHR);OEL=CHS[OPP].el;");
+ once("RANK?newPl(RANK.deck):newPl()],t:0","RANK?newPl(RANK.deck):newPl(mrSolo?mrDeckFor(OPP,DPRE,C,CHS):null)],t:0");
+ once("G.mrDifficulty=(!gd&&!RANK&&!TOW.on)?mrDifficulty(PF.aiDifficulty):null;if(gd){","G.mrDifficulty=(!gd&&!RANK&&!TOW.on)?mrDifficulty(PF.aiDifficulty):null;G.mrStyle=mrSolo?MR_GUARDIANS[OPP]:null;if(gd){");
+ once("s:c.c+c.a/2+(c.pa?1:0)","s:c.c+c.a/2+(c.pa?1:0)+mrStyleScore(g0.mrStyle,c,id,p,e)");
+ once("if(r)o.push({i,s:r.s,t:r.t})","if(r)o.push({i,s:r.s>=10000?r.s:r.s+mrStyleScore(g0.mrStyle,c,id,p,e),t:r.t})");
+ once("g0.mrDifficulty==='hard'?mrHardSummonDefense(C[id],p,e):C[id].g>C[id].a","mrStyleDefense(g0.mrStyle,C[id],p,e,g0.mrDifficulty==='hard')");
+ once("function metaAct(k,i){if(k==='mrDifficulty'","function metaAct(k,i){if(k==='mrStyle'&&scr==='cfg'){const modes=Object.keys(MR_STYLES);PF.aiStyle=modes[(modes.indexOf(mrStyle(PF.aiStyle))+1)%modes.length];pfSave();render();return true}if(k==='mrDifficulty'");
+ once('data-k="mrDifficulty">${mrDifficultyLabel(PF.aiDifficulty)}</button></div>','data-k="mrDifficulty">${mrDifficultyLabel(PF.aiDifficulty)}</button></div><div class="mt-c"><div class="mt-i"><b>Estilo do adversário</b><small>Escolha um arquétipo para o duelo livre. Chefe é opcional.</small></div><button class="mb" data-k="mrStyle">${mrStyleLabel(PF.aiStyle)}</button></div>');
+ once('<b>Sorteio</b><p>${T.caller','<b>Sorteio</b>${G.mrStyle?\'<p>Adversário: \'+CHS[OPP].n+\' · \'+mrStyleLabel(G.mrStyle)+\' · \'+mrDifficultyLabel(G.mrDifficulty)+\'</p>\':\'\'}<p>${T.caller');
+
  return html;
 }
 module.exports={patchBattle};
