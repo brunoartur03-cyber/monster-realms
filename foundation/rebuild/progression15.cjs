@@ -40,6 +40,9 @@ for(const [el,deck] of Object.entries(DPRE)){
 }
 Object.assign(ADV,{F:['I'],I:['L'],L:['S'],S:['H'],H:['T'],T:['G'],G:['A'],A:['F']});
 const MR15_RARE_END=Object.keys(C)`);
+ // The legacy ability catalog is initialized by a later script. Apply it to
+ // the preserved tutorial definitions, not the calibrated starter creatures.
+ once("for(const id in ABX){const c=C[id];if(!c)continue;","for(const id in ABX){const c=MR15_OLD[id]||C[id];if(!c)continue;");
  // Keep old deck-editor availability and the original rare-card catalog.
  once('const MR15_RARE_END=Object.keys(C).filter(k=>!Object.values(DPRE).some(o=>o[k]));','');
  once('DNK.some(e=>DPRE[e][k])','DNK.some(e=>DPRE[e][k]||MR15_LEGACY[e][k])');

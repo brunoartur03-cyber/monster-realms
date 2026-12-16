@@ -143,6 +143,11 @@ async function simulation(options){
  }
  try{
   const keys=[...KEYS];
+  const signature=d=>JSON.stringify(Object.entries(d).map(([id,n])=>{const c=C[id];return [c.t,c.c,c.a,c.g,c.h,c.ab||null,c.sd||0,c.sr||0,c.sh||0,c.sa||0,c.aa||0,n]}));
+  if(typeof MR15_BASE!=='undefined'){
+   const signatures=Object.values(DPRE).map(signature);
+   if(new Set(signatures).size!==1)throw Error('Starter loadouts have unequal runtime mechanics');
+  }
   for(let i=0;i<keys.length;i++)for(let j=i;j<keys.length;j++)for(let k=0;k<options.seeds;k++){
    const seed=(Math.imul(k+1,2654435761)>>>0);
    await runMatch(keys[i],keys[j],seed,0,'normal','mirror');
