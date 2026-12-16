@@ -7,7 +7,7 @@ const root=path.resolve(__dirname,'../..');
 const stagingURL='https://disabledbeta.supabase.co',stagingKey='sb_publishable_disabled',stagingOrigin='https://guest-preview.invalid';
 const label='Monster Realms — Beta 13 (convidado)';
 const notice='Beta 13: modo convidado. Seu progresso fica neste navegador. Login, nuvem, ranking online e multiplayer estão desativados.';
-function guestHTML(raw,{experience=true}={}){
+function guestHTML(raw,{experience=true,tower=true}={}){
  let html=configure(raw,stagingURL,stagingKey,stagingOrigin);
  const once=(a,b)=>{const i=html.indexOf(a);if(i<0||html.indexOf(a,i+a.length)>=0)throw Error('Marcador do beta mudou: '+a.slice(0,90));html=html.slice(0,i)+b+html.slice(i+a.length)};
  const replaceRange=(a,b,value)=>{const start=html.indexOf(a),end=html.indexOf(b,start+a.length);if(start<0||end<0||html.indexOf(a,start+a.length)>=0)throw Error('Bloco do beta mudou: '+a);html=html.slice(0,start)+value+html.slice(end)};
@@ -50,7 +50,7 @@ function accHtml(){return '<div class="mt-c"><div class="mt-i"><b>Modo convidado
  };
 })();</script></body>`.replace('rk[csqt p]','rk[csqtp]'));
  for(const forbidden of ['ftzlgvnrymvvynlgmooi','disabledbeta.supabase.co','guest-preview.invalid','sb_publishable_disabled','https://cdn.jsdelivr.net/npm/@supabase'])if(html.includes(forbidden))throw Error('Referência externa não permitida: '+forbidden);
- if(experience)html=require('./experience.cjs').patchExperience(html);validate(html);return html;
+ if(experience)html=require('./experience.cjs').patchExperience(html);if(tower)html=require('./tower_fair.cjs').patchTower(html);validate(html);return html;
 }
 function createGuestDist(raw,out,assets=root,options){
  const html=guestHTML(raw,options);

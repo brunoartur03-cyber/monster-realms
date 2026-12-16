@@ -1,0 +1,17 @@
+name: Tower balance laboratory
+on:
+  push:
+    branches: [battle-balance-14, beta-preview-12]
+    paths: ['foundation/rebuild/**', '.github/workflows/tower-balance.yml']
+permissions:
+  contents: read
+jobs:
+  balance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: npm install --prefix "$RUNNER_TEMP/mr-browser" --no-save --no-package-lock playwright@1.51.1
+      - run: '"$RUNNER_TEMP/mr-browser/node_modules/.bin/playwright" install --with-deps chromium'
+      - name: All decks and mirror matches
+        run: NODE_PATH="$RUNNER_TEMP/mr-browser/node_modules" MR_SEEDS=4 node foundation/rebuild/round_robin.cjs
