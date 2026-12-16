@@ -1,7 +1,7 @@
-name: Guest beta 14 checks
+name: Guest beta 15 checks
 on:
   push:
-    branches: [beta-preview-12]
+    branches: [progression-15, beta-preview-12]
     paths:
       - 'foundation/rebuild/**'
       - '.github/workflows/guest-beta.yml'

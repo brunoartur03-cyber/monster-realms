@@ -16,6 +16,17 @@ async function main(){
   await context.route('**/*',r=>{const url=new URL(r.request().url());if(url.origin===origin)return r.continue();external.push(url.origin);return r.abort()});
   await page.goto(origin,{waitUntil:'load',timeout:60000});
   await page.waitForFunction(()=>typeof mrPerfHub!=='undefined'&&document.querySelector('#app')?.childElementCount,{},{timeout:45000});
+  const progression=await page.evaluate(()=>{
+   const ratios=Object.values(DPRE).map(d=>Object.entries(d).reduce((a,[id,n])=>{a[C[id].t==='m'?0:1]+=n;return a},[0,0]));
+   PF.tutd=1;PF.gq=1;PF.c=300;const id='cin';scr='shop';render();
+   const bought=mr15Buy(id),duplicate=mr15Buy(id),coins=PF.c;
+   PF.cx=PF.cx||{};PF.cx[CHR]=Array.from({length:4},(_,i)=>lvNeed(i+1,0)).reduce((a,b)=>a+b,0);
+   const tier=mr15Tier();
+   G={p:[newPl(['cin']),newPl(['gla'])],t:0,tc:1,mrTower:true,mrDifficulty:'normal',over:false};scr='game';G.p[0].hand=['cin'];G.p[0].ess=8;G.p[0].max=8;
+   const eligible=mr15Enabled();const base=mk(id).hp;SM=2;PF.efx=0;summon(0,0,false);const hp=G.p[0].f[0].mh;G.mrTower=false;const solo=mr15Enabled();scr='lobby';render();
+   return {ratios,bought,duplicate,coins,tier,eligible,hp,base,solo,adv:mult('F','I'),weak:mult('I','F')};
+  });
+  assert.ok(progression.ratios.every(x=>x[0]===20&&x[1]===10));assert.equal(progression.bought,true);assert.equal(progression.duplicate,false);assert.equal(progression.coins,200);assert.equal(progression.tier,1);assert.equal(progression.eligible,true);assert.equal(progression.hp,progression.base+2);assert.equal(progression.solo,false);assert.equal(progression.adv,1.25);assert.equal(progression.weak,.8);
   const data=await page.evaluate(async()=>{
    PF.tutd=1;PF.gq=1;PF.gqa=0;PF.efx=1;SM=2;
    const guest=MRStorage.owner==='guest'&&!ACC.u&&!accWeb();
@@ -41,7 +52,7 @@ async function main(){
   assert.deepEqual([tower.dif.e,tower.dif.a,tower.dif.d],[0,0,0]);assert.equal(tower.difficulty,'normal');
   await page.reload({waitUntil:'load',timeout:60000});
   await page.waitForFunction(()=>typeof PF!=='undefined'&&PF.nick==='TesteBeta'&&document.querySelector('#app')?.childElementCount);
-  assert.equal(await page.evaluate(()=>MRStorage.owner),'guest');
+  assert.equal(await page.evaluate(()=>MRStorage.owner),'guest');assert.equal(await page.evaluate(()=>mr15Upgrade('cin')),1);
   assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
   console.log('Guest beta mobile Chromium: PASS — real game, isolated local save, CSP and no external requests.');
   await context.close();

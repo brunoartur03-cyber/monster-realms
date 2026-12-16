@@ -126,7 +126,7 @@ async function simulation(options){
   check(decks.every(d=>d.length===30&&d.every(id=>C[id])), 'bad deck');
   tracked=[{},{}];AU=[[0,0],[0,0]];scr='game';sel=pend=PS=null;busy=false;
   G={p:[newPl(decks[0]),newPl(decks[1])],t:starter,tc:0,over:false,dif:options.tower==='legacy'?difOf(4,3):null,log:'',mrDifficulty:difficulty,mrStyle:MR_GUARDIANS[b]};
-  draw(G.p[0],4);draw(G.p[1],5+(G.dif?.d||0));
+  draw(G.p[0],5);draw(G.p[1],5+(G.dif?.d||0));
   const start=performance.now(),plays=PF.st.play||0,coins=PF.c;
   for(let t=0;t<120&&!G.over;t++){
    const i=(starter+t)%2;G.t=i;busy=false;startTurn(i);invariant();
@@ -161,14 +161,14 @@ async function simulation(options){
 
 async function main(){
  const raw=fs.readFileSync(path.join(__dirname,'../../index.html'),'utf8');
- let html=guestHTML(raw,{tower:false});
+ let html=guestHTML(raw,{tower:true,progression:process.env.MR_BASELINE!=='1'});
  const marker='const sleep=ms=>new Promise(r=>{';
  assert.equal(html.split(marker).length,2);
  html=html.replace(marker,'const sleep=ms=>Promise.resolve();const mrOriginalSleep=ms=>new Promise(r=>{');
  const server=http.createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(html)});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;let browser;
  try{
- browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-gpu']});
+ browser=await chromium.launch({headless:true,executablePath:process.env.MR_CHROMIUM||undefined,args:['--no-sandbox','--disable-gpu']});
  const page=await browser.newPage();await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
  await page.goto(origin);await page.waitForFunction(()=>typeof mrBalanceEnabled==='function'&&typeof KEYS!=='undefined');
  const seeds=Number(process.env.MR_SEEDS||4);assert.ok(Number.isInteger(seeds)&&seeds>=1&&seeds<=50);
@@ -176,7 +176,7 @@ async function main(){
  const matrix={};for(const r of result.rows){const key=r.a+' / '+r.b;const v=matrix[key]||(matrix[key]={games:0,wins:0});v.games++;v.wins+=Number(r.winner===0)}
  const decks=Object.entries(result.guardians).map(([id,name])=>{const games=result.rows.filter(r=>r.a===id||r.b===id);return {id,name,games:games.length,wins:games.filter(r=>(r.winner===0?r.a:r.b)===id).length}}).map(x=>({...x,rate:Math.round(1000*x.wins/x.games)/10}));
  const first=result.rows.filter(r=>r.winner===r.starter).length;
- const comparison=results.map((r,i)=>({mode:i?'fair':'legacy',matches:r.rows.length,firstRate:100*r.rows.filter(x=>x.winner===x.starter).length/r.rows.length,deckRates:Object.entries(r.guardians).map(([id,name])=>{const games=r.rows.filter(x=>x.a===id||x.b===id);return {id,name,games:games.length,rate:100*games.filter(x=>(x.winner===0?x.a:x.b)===id).length/games.length}})}));
+ const comparison=results.map((r,i)=>({mode:i?'fair':'legacy',matches:r.rows.length,firstRate:100*r.rows.filter(x=>x.winner===x.starter).length/r.rows.length,deckRates:Object.entries(r.guardians).map(([id,name])=>{const games=r.rows.filter(x=>x.a!==x.b&&(x.a===id||x.b===id));return {id,name,games:games.length,rate:100*games.filter(x=>(x.winner===0?x.a:x.b)===id).length/games.length}})}));
  console.log('ROUND_ROBIN '+JSON.stringify({comparison,seeds,matrix}));
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
 }

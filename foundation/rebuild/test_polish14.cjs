@@ -6,7 +6,7 @@ test('tower has equal resources at every floor and keeps distinct AI tiers',()=>
  const start=html.indexOf('function difOf('),end=html.indexOf('function metaOpp(',start);
  const ctx=vm.createContext({});vm.runInContext(html.slice(start,end),ctx);
  for(let f=0;f<10;f++)for(let p=0;p<3;p++){const d=ctx.difOf(f,p);assert.equal(d.e,0);assert.equal(d.a,0);assert.equal(d.d,0);assert.equal(d.L,f*3+p)}
- assert.ok(html.includes("draw(G.p[0],G.mrTower?5:4);draw(G.p[1],G.mrTower?5:5+"));assert.ok(html.includes("G.dif.L<6?'easy':G.dif.L<18?'normal':'hard'"));
+ assert.ok(html.includes("draw(G.p[0],gd?4:5);draw(G.p[1],5);"));assert.ok(html.includes("G.dif.L<6?'easy':G.dif.L<18?'normal':'hard'"));
 });
 test('fallback artwork is deterministic, local and distinct for monsters and spells',()=>{
  const start=html.indexOf('const mr14Palette='),end=html.indexOf('let mr14Inspect=',start);

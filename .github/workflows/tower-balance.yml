@@ -1,7 +1,7 @@
 name: Tower balance laboratory
 on:
   push:
-    branches: [battle-balance-14, beta-preview-12]
+    branches: [progression-15, beta-preview-12]
     paths: ['foundation/rebuild/**', '.github/workflows/tower-balance.yml']
 permissions:
   contents: read
