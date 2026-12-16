@@ -9,6 +9,83 @@ function patchBattle(html){
 function mrBattleCurrent(g){return !!g&&G===g&&scr==='game'&&!g.over}
 // Presentation is local to free solo; it never changes hit points or the save format.
 function mrFeedbackEnabled(g){return !!g&&!!g.mrDifficulty&&!g.online&&!g.guide}
+
+// Battle Cinematic 8. Ephemeral overlay; no mutation of combat stats or storage.
+const MR_CINE_COLORS={F:'#ff8c38',I:'#9deaff',L:'#fff073',S:'#b687ff',H:'#fff3b6',N:'#d1d8e5',G:'#a8ef91',A:'#73c6ff',T:'#e8b975',V:'#b18cff',B:'#b6f271',W:'#68d9ff',R:'#ffcf92',M:'#ff7c45'};
+function mrCineAllowed(g){
+ return mrFeedbackEnabled(g)&&scr==='game'&&!g.toss&&!g.over&&typeof PF!=='undefined'&&PF.efx!==0&&
+  !(typeof PAUSE!=='undefined'&&PAUSE)&&!(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+function mrCinePoint(g,s,m){
+ if(!g||![0,1].includes(s)||!g.p?.[s])return null;
+ const slot=m?g.p[s].f.indexOf(m):-1;
+ if(m&&(slot<0||slot>3))return null;
+ return {s,slot,x:slot<0?0:(slot-1.5)*2.7,z:slot<0?(s===0?5.4:-5.4):(s===0?3.2:-3.2)};
+}
+function mrCineBudget(){return typeof PF!=='undefined'&&Number(PF.gq??2)<=1?4:8}
+function mrCineQueue(g,now){
+ const events=Array.isArray(g.mrCine)?g.mrCine:[];
+ return events.filter(e=>e.at<=now&&now-e.at<e.life).slice(-mrCineBudget());
+}
+function mrCineEvent(kind,s,m,element,amount,source,style,now=Date.now()){
+ // Effects must never interrupt the existing attack, heal or settlement.
+ try{
+  const g=G;if(!mrCineAllowed(g))return;
+  if(!['attack','damage','heal','spell','summon','skill','fall','status'].includes(kind))return;
+  const point=mrCinePoint(g,s,m);if(!point)return;
+  const from=source?mrCinePoint(g,source.s,source.m):null;
+  if(kind==='attack'&&!from)return;
+  const life=kind==='summon'||kind==='fall'?1050:kind==='attack'?740:900;
+  const event={kind,point,from,element:Object.prototype.hasOwnProperty.call(MR_CINE_COLORS,element)?element:'N',amount:Number.isFinite(amount)?amount:0,style:style==='leap'||style==='slam'?'slash':'orb',at:now,life};
+  g.mrCine=[...mrCineQueue(g,now),event].slice(-mrCineBudget());
+ }catch(_){}
+}
+function mrCineAttack(i,m,t,element){
+ try{const style=typeof ATSTY!=='undefined'?ATSTY[C[m.id].md||m.id]:null;mrCineEvent('attack',t.s,t.m,element,0,{s:i,m},style)}catch(_){}
+}
+function mrCineDelta(t,n,kind){
+ try{
+  if(!mrCineAllowed(G)||!t||!Number.isFinite(n)||n<0)return;
+  const hp=t.m?t.m.hp:G.p[t.s].hp,cap=t.m?t.m.mh:HPMAX;
+  if(kind==='heal'){const delta=Math.max(0,Math.min(cap,hp+n)-hp);if(delta>0)mrCineEvent('heal',t.s,t.m,'G',delta)}
+  else if(n===0)mrCineEvent('status',t.s,t.m,'N',0);
+  else{const delta=Math.min(n,Math.max(0,hp));if(delta>0)mrCineEvent('damage',t.s,t.m,'N',delta)}
+ }catch(_){}
+}
+function mrCinePixel(point,stage){
+ const w=stage.clientWidth,h=stage.clientHeight,clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+ // Use the actual Three.js camera when present; a deterministic board-relative
+ // position is the fallback for devices without WebGL or before the first frame.
+ try{
+  if(typeof TH!=='undefined'&&TH?.cam&&typeof THREE!=='undefined'){
+   const p=new THREE.Vector3(point.x,point.slot<0?1.5:1.1,point.z).project(TH.cam);
+   if(Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.z>=-1&&p.z<=1)return {x:clamp((p.x+1)*w/2,12,Math.max(12,w-12)),y:clamp((1-p.y)*h/2,20,Math.max(20,h-20))};
+  }
+ }catch(_){}
+ return {x:w*(point.slot<0?.5:.2+point.slot*.2),y:h*(point.slot<0?(point.s===0?.86:.14):(point.s===0?.64:.36))};
+}
+function mrCineRender(){
+ try{
+  const g=G;if(!mrCineAllowed(g)){if(g&&g.mrCine)g.mrCine=[];return}
+  const now=Date.now(),events=mrCineQueue(g,now);g.mrCine=events;
+  if(!events.length)return;
+  const stage=document.querySelector('.bd.map .sw');if(!stage||!stage.clientWidth||!stage.clientHeight)return;
+  const layer=document.createElement('div');layer.className='mr-cinematics';layer.setAttribute('aria-hidden','true');
+  let remaining=0;
+  for(const e of events){
+   const age=now-e.at,to=mrCinePixel(e.point,stage),from=e.from?mrCinePixel(e.from,stage):to;
+   const item=document.createElement('div');item.className='mr-cine-item mr-fx-'+e.kind+' mr-element-'+e.element+' mr-shape-'+e.style;item.dataset.kind=e.kind;
+   item.style.left=from.x+'px';item.style.top=from.y+'px';item.style.setProperty('--mr-dx',(to.x-from.x)+'px');item.style.setProperty('--mr-dy',(to.y-from.y)+'px');
+   item.style.setProperty('--mr-fx-color',MR_CINE_COLORS[e.element]);item.style.setProperty('--mr-fx-age',(-age)+'ms');item.style.setProperty('--mr-fx-life',e.life+'ms');
+   if(e.amount>0&&(e.kind==='damage'||e.kind==='heal')){const value=document.createElement('b');value.textContent=(e.kind==='heal'?'+':'−')+e.amount;item.appendChild(value)}
+   layer.appendChild(item);remaining=Math.max(remaining,e.life-age);
+  }
+  stage.appendChild(layer);
+  // The callback removes only its own transient node, never touches a match.
+  setTimeout(()=>layer.remove(),remaining+40);
+ }catch(_){}
+}
+
 function mrRememberAction(i,kind,element,title,detail){
  if(!mrFeedbackEnabled(G)||scr!=='game')return;
  G.mrFeedback={turn:G.tc,side:i,kind,element,title,detail};
@@ -19,7 +96,7 @@ function mrRecordAttack(i,m,t,d){
  const a=C[m.id],b=t.m&&C[t.m.id];
  const relation=b?mrElementLabel(mult(a.e,b.e)):'Ataque direto';
  const target=b?b.n:'Guardião';
- mrRememberAction(i,'attack',a.e,a.n,'−'+d+' HP em '+target+' · '+relation);
+ mrRememberAction(i,'attack',a.e,a.n,'−'+d+' HP em '+target+' · '+relation);mrCineAttack(i,m,t,a.e);
 }
 function mrPaintBattle(){
  const g=G,fx=g&&g.mrFeedback;
@@ -245,6 +322,45 @@ async function aiPlay(){`);
  '.mr-cue.mr-attack{border-left-width:4px}.mr-cue.mr-spell{box-shadow:0 0 14px var(--mr-cue-color),0 4px 16px #0008}.mr-cue.mr-summon{border-radius:18px}.mr-cue.mr-turn{border-color:#9eafc8;box-shadow:none}'+
  '@keyframes mrCueIn{from{opacity:0;transform:translate(-50%,-4px)}to{opacity:1;transform:translate(-50%,0)}}'+
  '@media(max-width:500px){.mr-cue{top:4px;padding:4px 8px;max-width:calc(100% - 18px)}.mr-cue strong{font-size:12px}.mr-cue span{font-size:10px}}@media(prefers-reduced-motion:reduce){.mr-cue{animation:none}}'+
+ '</style></head>');
+
+
+ // Battle Cinematic 8: observe existing action boundaries; never replay a rule.
+ once('function hit(t,n){vib(35);','function hit(t,n){mrCineDelta(t,n,"damage");vib(35);');
+ once('function heal(t,n){if(TH){','function heal(t,n){mrCineDelta(t,n,"heal");if(TH){');
+ once('forEach(m=>{m.dead=1;ag=true;','forEach(m=>{mrCineEvent("fall",s,m,C[m.id].e);m.dead=1;ag=true;');
+ once('p.f.push(mk(id));{const nm=p.f[p.f.length-1];','p.f.push(mk(id));mrCineEvent("summon",i,p.f[p.f.length-1],C[id].e);{const nm=p.f[p.f.length-1];');
+ once('mrRememberAction(i,"spell",C[id].e,C[id].n,"Efeito de magia");','mrRememberAction(i,"spell",C[id].e,C[id].n,"Efeito de magia");mrCineEvent("spell",t?t.s:i,t?t.m:null,C[id].e);');
+ once("if(!ab||ab.w!==w)return;try{efxNote(i,C[m.id].n,C[m.id].x)}","if(!ab||ab.w!==w)return;mrCineEvent('skill',i,m,C[m.id].e);try{efxNote(i,C[m.id].n,C[m.id].x)}");
+ once("if(!ab||ab.w!==w||!G)return;try{efxNote(i,c.n,c.x)}","if(!ab||ab.w!==w||!G)return;mrCineEvent('skill',i,m,c.e);try{efxNote(i,c.n,c.x)}");
+ once("AU[0][0]++;inc('ab');try{efxNote(0,A.n,A.d)}","AU[0][0]++;inc('ab');mrCineEvent('skill',0,null,CHS[k].el);try{efxNote(0,A.n,A.d)}");
+ once("AU[i][0]++;if(!i)inc('ab');try{efxNote(i,A.n,A.d)}","AU[i][0]++;if(!i)inc('ab');mrCineEvent('skill',i,null,CHS[k].el);try{efxNote(i,A.n,A.d)}");
+ once('const B=C[t.m.id];m.hp-=Math.max(1,Math.floor(atk(t.m)*mult(B.e,A.e))-guard(m))','const B=C[t.m.id],counter=Math.max(1,Math.floor(atk(t.m)*mult(B.e,A.e))-guard(m));mrCineDelta({s:i,m},counter,"damage");m.hp-=counter');
+ once('const r=renderMap2();mrPaintBattle();return r','const r=renderMap2();mrCineRender();mrPaintBattle();return r');
+ once('</head>', '<style>'+
+ '.mr-cinematics{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden;contain:layout paint;isolation:isolate}'+
+ '.mr-cine-item{position:absolute;pointer-events:none;width:36px;height:36px;border-radius:50%;transform:translate(-50%,-50%);animation-duration:var(--mr-fx-life);animation-delay:var(--mr-fx-age);animation-timing-function:ease-out;animation-fill-mode:both;color:var(--mr-fx-color);will-change:transform,opacity}'+
+ '.mr-fx-attack{width:30px;height:14px;background:radial-gradient(ellipse at 75% 50%,#fff 0 12%,var(--mr-fx-color) 27% 48%,transparent 72%);box-shadow:0 0 12px var(--mr-fx-color);animation-name:mrCineTravel}'+
+ '.mr-fx-attack.mr-shape-slash{width:42px;height:12px;border-radius:80% 10%;background:linear-gradient(90deg,transparent,var(--mr-fx-color),#fff);box-shadow:none}'+
+ '.mr-fx-attack.mr-element-I{height:24px;clip-path:polygon(0 50%,52% 0,100% 50%,52% 100%);background:linear-gradient(135deg,#fff,var(--mr-fx-color),#3884da)}'+
+ '.mr-fx-attack.mr-element-L{width:48px;height:30px;clip-path:polygon(43% 0,13% 54%,48% 54%,28% 100%,88% 38%,54% 38%,77% 0);background:#fff5a1}'+
+ '.mr-fx-attack.mr-element-S,.mr-fx-attack.mr-element-V{width:30px;height:30px;background:radial-gradient(circle,#19132e 12%,#9c5df9 43%,transparent 73%);box-shadow:0 0 15px #8d44ff}'+
+ '.mr-fx-attack.mr-element-W,.mr-fx-attack.mr-element-A{width:34px;height:20px;background:radial-gradient(ellipse,#e8ffff,var(--mr-fx-color) 38%,transparent 70%)}'+
+ '.mr-fx-damage,.mr-fx-heal,.mr-fx-status{border:2px solid currentColor;animation-name:mrCineImpact;box-shadow:0 0 10px currentColor,inset 0 0 8px currentColor}'+
+ '.mr-fx-damage{color:#ffac9b}.mr-fx-heal{color:#9df2b0}.mr-fx-status{color:#c7d2fb;border-style:dashed}'+
+ '.mr-cine-item b{position:absolute;display:block;left:50%;top:-17px;transform:translateX(-50%);color:inherit;text-shadow:0 2px 3px #000,0 0 6px #000;font:800 clamp(14px,3vw,22px)/1 system-ui,sans-serif;white-space:nowrap}'+
+ '.mr-fx-spell,.mr-fx-skill,.mr-fx-summon,.mr-fx-fall{border:2px solid var(--mr-fx-color);box-shadow:0 0 16px var(--mr-fx-color),inset 0 0 12px var(--mr-fx-color);animation-name:mrCineSigil}'+
+ '.mr-fx-spell:after,.mr-fx-skill:after,.mr-fx-summon:after{content:"";position:absolute;inset:5px;border:1px dashed currentColor;border-radius:50%}'+
+ '.mr-fx-spell{border-style:dashed;width:48px;height:48px}.mr-fx-skill{border-radius:12%;width:43px;height:43px;animation-name:mrCineSkillSpin}'+
+ '.mr-fx-summon{width:44px;height:65px;background:linear-gradient(0deg,transparent,#fff4,transparent);border-radius:50% 50% 8% 8%;animation-name:mrCinePortal}'+
+ '.mr-fx-fall{border-style:dotted;width:46px;height:46px;background:radial-gradient(circle,transparent,var(--mr-fx-color));animation-name:mrCineFall}'+
+ '@keyframes mrCineTravel{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}18%{opacity:.95}62%{opacity:1;transform:translate(calc(-50% + var(--mr-dx)),calc(-50% + var(--mr-dy))) scale(1.15)}100%{opacity:0;transform:translate(calc(-50% + var(--mr-dx)),calc(-50% + var(--mr-dy))) scale(1.8)}}'+
+ '@keyframes mrCineImpact{0%,16%{opacity:0;transform:translate(-50%,-30%) scale(.55)}35%{opacity:1;transform:translate(-50%,-60%) scale(1)}100%{opacity:0;transform:translate(-50%,-105%) scale(1.3)}}'+
+ '@keyframes mrCineSigil{0%{opacity:0;transform:translate(-50%,-50%) scale(.35)}25%{opacity:.95}100%{opacity:0;transform:translate(-50%,-50%) scale(2)}}'+
+ '@keyframes mrCineSkillSpin{0%{opacity:0;transform:translate(-50%,-50%) rotate(0deg) scale(.5)}30%{opacity:.92}100%{opacity:0;transform:translate(-50%,-50%) rotate(90deg) scale(1.75)}}'+
+ '@keyframes mrCinePortal{0%{opacity:0;transform:translate(-50%,-50%) scale(.45,.08)}30%{opacity:.92;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.5,1.15)}}'+
+ '@keyframes mrCineFall{0%{opacity:.85;transform:translate(-50%,-50%) scale(.65)}100%{opacity:0;transform:translate(-50%,-95%) scale(1.9)}}'+
+ '@media(prefers-reduced-motion:reduce){.mr-cinematics{display:none!important}}'+
  '</style></head>');
 
  return html;

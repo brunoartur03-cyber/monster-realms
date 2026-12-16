@@ -96,3 +96,24 @@ uses the actual attacking element and rejects stale match/scene timers.
 Node regressions and a Chromium/WebKit browser scenario check the feedback, effects
 toggle, isolation, viewport width and attack ordering. Full-match balance and physical
 mobile device tests remain necessary. No database migration or production deployment.
+
+## Battle Cinematic 8 — elemental attack and impact presentation
+
+Free solo adds a noninteractive, transient effects layer over the existing battlefield.
+It presents distinct elemental projectiles (including fire, ice, lightning, shadow,
+water and other existing elements), melee slashes, targeted spell circles, summon
+portals, guardian/monster skill sigils, damage/healing numbers and defeat dissolves.
+When the game's Three.js camera is available, effects use its projected field coordinates;
+otherwise they fall back to deterministic board-relative positions. No new character
+models, sprites or rules are introduced. Existing effects and the 3D engine are preserved.
+
+The new queue is match-local and expires automatically, with four active entries on
+lower graphics settings and eight elsewhere. It does not intercept taps, create new
+render loops, modify HP, change damage or store new player data. It honors the existing
+effects toggle, paused state and reduced-motion preference. Numbers reflect actual
+HP loss/capped healing observed at existing hit/heal/retaliation calls; direct HP
+mutations elsewhere in the legacy engine are not all numbered. In-game feedback remains
+separate. Node and actual-page browser regression checks cover visual events, bounds,
+effect preference, reduced motion, mode isolation and existing progress safeguards.
+Physical mobile testing and dedicated WebGL visual review are still required. No
+production deployment, database migration, or changes to main.
