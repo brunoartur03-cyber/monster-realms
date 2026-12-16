@@ -1,23 +1,36 @@
-name: Guest beta 12 checks
+name: Guest beta 13 checks
 on:
   push:
-    branches: [beta-preview-12]
+    branches: [battle-experience-13, beta-preview-12]
     paths:
       - 'foundation/rebuild/**'
       - '.github/workflows/guest-beta.yml'
+      - 'package.json'
 permissions:
   contents: read
 jobs:
-  guest:
+  unit:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Unit and isolation tests
-        run: node --test foundation/rebuild/test_build.cjs foundation/rebuild/test_battle.cjs foundation/rebuild/test_performance.cjs foundation/rebuild/test_guest_beta.cjs
-      - name: Install Chromium
+      - name: Unit, build and guest isolation tests
+        run: node --test foundation/rebuild/test_build.cjs foundation/rebuild/test_battle.cjs foundation/rebuild/test_performance.cjs foundation/rebuild/test_guest_beta.cjs foundation/rebuild/test_experience.cjs
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install isolated browser
         run: |
           npm install --prefix "$RUNNER_TEMP/mr-browser" --no-save --no-package-lock playwright@1.51.1
-          "$RUNNER_TEMP/mr-browser/node_modules/.bin/playwright" install --with-deps chromium
-      - name: Guest game and CSP in mobile Chromium
+          "$RUNNER_TEMP/mr-browser/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+      - name: Battle Experience real browser and relative metrics
+        run: NODE_PATH="$RUNNER_TEMP/mr-browser/node_modules" node foundation/rebuild/test_experience_browser.cjs ${{ matrix.engine }}
+      - name: Guest game and CSP
+        if: matrix.engine == 'chromium'
         run: NODE_PATH="$RUNNER_TEMP/mr-browser/node_modules" node foundation/rebuild/test_guest_beta_browser.cjs
