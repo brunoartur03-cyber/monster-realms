@@ -5,7 +5,51 @@ function patchBattle(html){
  const once=(a,b)=>{const i=html.indexOf(a);if(i<0||html.indexOf(a,i+a.length)>=0)throw Error('Battle marker changed: '+a.slice(0,100));html=html.slice(0,i)+b+html.slice(i+a.length)};
  const section=(start,end,replacement)=>{const i=html.indexOf(start),j=html.indexOf(end,i+start.length);if(i<0||j<0||html.indexOf(start,i+start.length)>=0)throw Error('Battle section changed: '+start);html=html.slice(0,i)+replacement+'\n'+html.slice(j)};
  section('function tossAI(){','function tossHtml(){',String.raw`
+
 function mrBattleCurrent(g){return !!g&&G===g&&scr==='game'&&!g.over}
+// Presentation is local to free solo; it never changes hit points or the save format.
+function mrFeedbackEnabled(g){return !!g&&!!g.mrDifficulty&&!g.online&&!g.guide}
+function mrRememberAction(i,kind,element,title,detail){
+ if(!mrFeedbackEnabled(G)||scr!=='game')return;
+ G.mrFeedback={turn:G.tc,side:i,kind,element,title,detail};
+}
+function mrElementLabel(value){return value>1?'Vantagem elemental':value<1?'Resistência elemental':'Neutro'}
+function mrRecordAttack(i,m,t,d){
+ if(!mrFeedbackEnabled(G))return;
+ const a=C[m.id],b=t.m&&C[t.m.id];
+ const relation=b?mrElementLabel(mult(a.e,b.e)):'Ataque direto';
+ const target=b?b.n:'Guardião';
+ mrRememberAction(i,'attack',a.e,a.n,'−'+d+' HP em '+target+' · '+relation);
+}
+function mrPaintBattle(){
+ const g=G,fx=g&&g.mrFeedback;
+ if(!mrFeedbackEnabled(g)||!fx||fx.turn!==g.tc||g.toss||g.over||PF.efx===0)return;
+ const stage=document.querySelector('.bd.map .sw');if(!stage)return;
+ const panel=document.createElement('div');panel.id='mrBattleCue';panel.className='mr-cue mr-'+fx.kind;
+ panel.setAttribute('role','status');panel.style.setProperty('--mr-cue-color',({F:'#ff955f',I:'#9aebff',L:'#ffe278',S:'#c6a1ff',H:'#fff0ad',G:'#a4e78c',A:'#8ccaff',T:'#8cf1dc',N:'#c8d3e4'})[fx.element]||'#c8d3e4');
+ const label=document.createElement('small'),name=document.createElement('strong'),detail=document.createElement('span');
+ label.textContent=(fx.side===0?'Você':'Adversário')+' · '+({attack:'Ataque',spell:'Magia',summon:'Invocação',turn:'Turno'})[fx.kind];
+ name.textContent=fx.title;detail.textContent=fx.detail;panel.append(label,name,detail);stage.appendChild(panel);
+}
+// Veteran acts with the highest immediate threat first; the existing AI still
+// recomputes legal targets and scores after every attack.
+function mrAttackPriority(m,enemy,g){
+ if(!m||m.hp<=0||!ready(m)||m.stuck||(m.def&&(g.tc<(m.bt||0)+2||m.pmv===g.tc)))return -1e9;
+ const a=C[m.id];
+ if(!enemy.f.length)return mrHardAttackScore(m,null,atk(m),0,enemy);
+ let best=-1e9;
+ for(const t of enemy.f){if(t.hp<=0)continue;
+  const d=Math.max(1,Math.floor(atk(m)*mult(a.e,C[t.id].e))-guard(t));
+  const score=mrHardAttackScore(m,t,d,mrAiCounterDamage(m,t,d>=t.hp),enemy);
+  best=Math.max(best,score);
+ }
+ return best;
+}
+function mrAttackOrder(p,e,g){
+ const order=[...p.f];
+ if(mrFeedbackEnabled(g)&&g.mrDifficulty==='hard')order.sort((a,b)=>mrAttackPriority(b,e,g)-mrAttackPriority(a,e,g));
+ return order;
+}
 function mrAiCurrent(g,turn){return mrBattleCurrent(g)&&g.t===1&&g.tc===turn}
 function mrTossCurrent(g,t,phase){return mrBattleCurrent(g)&&g.toss===t&&t.st===phase}
 // Solo difficulty is captured at match creation; tower, tutorial and ranked
@@ -183,6 +227,25 @@ async function aiPlay(){`);
  once("function metaAct(k,i){if(k==='mrDifficulty'","function metaAct(k,i){if(k==='mrStyle'&&scr==='cfg'){const modes=Object.keys(MR_STYLES);PF.aiStyle=modes[(modes.indexOf(mrStyle(PF.aiStyle))+1)%modes.length];pfSave();render();return true}if(k==='mrDifficulty'");
  once('data-k="mrDifficulty">${mrDifficultyLabel(PF.aiDifficulty)}</button></div>','data-k="mrDifficulty">${mrDifficultyLabel(PF.aiDifficulty)}</button></div><div class="mt-c"><div class="mt-i"><b>Estilo do adversário</b><small>Escolha um arquétipo para o duelo livre. Chefe é opcional.</small></div><button class="mb" data-k="mrStyle">${mrStyleLabel(PF.aiStyle)}</button></div>');
  once('<b>Sorteio</b><p>${T.caller','<b>Sorteio</b>${G.mrStyle?\'<p>Adversário: \'+CHS[OPP].n+\' · \'+mrStyleLabel(G.mrStyle)+\' · \'+mrDifficultyLabel(G.mrDifficulty)+\'</p>\':\'\'}<p>${T.caller');
+
+
+ // Battle Feedback 7: display only direct damage already computed by the rules.
+ once('const d=t.m?Math.max(1,Math.floor(atk(m)*mult(A.e,C[t.m.id].e))-guard(t.m)):atk(m);hit(t,d);','const d=t.m?Math.max(1,Math.floor(atk(m)*mult(A.e,C[t.m.id].e))-guard(t.m)):atk(m);mrRecordAttack(i,m,t,d);hit(t,d);');
+ once('function summon(i,h,dfn){const p=G.p[i],id=p.hand.splice(h,1)[0];','function summon(i,h,dfn){const p=G.p[i],id=p.hand.splice(h,1)[0];mrRememberAction(i,"summon",C[id].e,C[id].n,dfn?"Posição defensiva":"Posição ofensiva");');
+ once('function cast(i,h,t){const p=G.p[i],id=p.hand.splice(h,1)[0];','function cast(i,h,t){const p=G.p[i],id=p.hand.splice(h,1)[0];mrRememberAction(i,"spell",C[id].e,C[id].n,"Efeito de magia");');
+ once('function startTurn(i){G.tc=(G.tc||0)+1;','function startTurn(i){G.tc=(G.tc||0)+1;mrRememberAction(i,"turn",null,i===0?"Sua vez":"Vez do adversário",i===0?"Prepare suas cartas":"Aguarde as ações da IA");');
+ once('function renderBoard(){return renderMap2()}','function renderBoard(){const r=renderMap2();mrPaintBattle();return r}');
+ once('for(const m of [...p.f]){if(!mrAiCurrent(g0,turn))break;if(m.hp<=0','for(const m of mrAttackOrder(p,e,g0)){if(!mrAiCurrent(g0,turn))break;if(!p.f.includes(m)||m.hp<=0');
+ // The delayed generic projectile preparation must not appear in another duel.
+ once('setTimeout(()=>burst(sx,sz,ELC.S,1),380);P(.42,.5)','const match=G,scene=TH;setTimeout(()=>{if(G===match&&TH===scene&&scr==="game"&&!G.over)burst(sx,sz,ELC[e]||ELC.S,1)},380);P(.42,.5)');
+ once('</head>', '<style>'+
+ '.bd.map .sw{position:relative}'+
+ '.mr-cue{position:absolute;z-index:8;left:50%;top:6px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;padding:6px 12px;text-align:center;pointer-events:none;color:#f8faff;background:linear-gradient(135deg,#101626ee,#080d1bee);border:1px solid var(--mr-cue-color);border-radius:11px;box-shadow:0 4px 16px #0008;font:600 12px/1.25 system-ui,sans-serif;animation:mrCueIn .2s ease-out}'+
+ '.mr-cue small,.mr-cue strong,.mr-cue span{display:block;overflow-wrap:anywhere}.mr-cue small{font-size:10px;color:var(--mr-cue-color);text-transform:uppercase;letter-spacing:.08em}.mr-cue strong{font-size:14px}.mr-cue span{font-size:11px;font-weight:500;color:#dce6f9}'+
+ '.mr-cue.mr-attack{border-left-width:4px}.mr-cue.mr-spell{box-shadow:0 0 14px var(--mr-cue-color),0 4px 16px #0008}.mr-cue.mr-summon{border-radius:18px}.mr-cue.mr-turn{border-color:#9eafc8;box-shadow:none}'+
+ '@keyframes mrCueIn{from{opacity:0;transform:translate(-50%,-4px)}to{opacity:1;transform:translate(-50%,0)}}'+
+ '@media(max-width:500px){.mr-cue{top:4px;padding:4px 8px;max-width:calc(100% - 18px)}.mr-cue strong{font-size:12px}.mr-cue span{font-size:10px}}@media(prefers-reduced-motion:reduce){.mr-cue{animation:none}}'+
+ '</style></head>');
 
  return html;
 }

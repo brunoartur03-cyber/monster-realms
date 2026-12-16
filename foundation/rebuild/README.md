@@ -80,3 +80,19 @@ Tutorial, tower, ranked and online remain outside the new free-solo selection.
 Node regression tests and Chromium/WebKit checks cover deck validation and setting persistence.
 No production deployment or database migration is part of this update; gameplay balance
 still needs manual playtesting.
+
+## Battle Feedback 7 — tactical combat readability
+
+The independent free-solo beta now shows a compact, elemental-colored battle cue with
+the acting side, attack/spell/summon/turn, card name, direct attack damage and elemental
+advantage/resistance/neutrality from the actual existing multiplier. The cue honors
+the existing effects preference and reduced-motion settings, is noninteractive and
+match-local, and does not change damage, HP, critical-hit mechanics, XP, cards or storage.
+Existing guardian/monster ability notices remain in place. Veteran difficulty orders
+eligible attackers by immediate legal attack score; target choice is still recomputed
+by the existing engine. Other modes keep their rules. Generic projectile preparation
+uses the actual attacking element and rejects stale match/scene timers.
+
+Node regressions and a Chromium/WebKit browser scenario check the feedback, effects
+toggle, isolation, viewport width and attack ordering. Full-match balance and physical
+mobile device tests remain necessary. No database migration or production deployment.

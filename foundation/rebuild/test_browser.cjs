@@ -122,6 +122,22 @@ async function run(name,engine,options,origin){
   });
   assert.deepEqual(decks,{all:true,solo:true,shown:true,tutorial:true});
   await page.evaluate(()=>{PF.aiStyle='random';pfSave();render()});
+
+  // Exercise the real attack calculation and rendered feedback in solo only.
+  const feedback=await page.evaluate(()=>{
+   PF.efx=1;init(false);G.toss=null;busy=false;G.tc=5;G.t=0;
+   const m=mk('cin'),t=mk('gla');m.sleep=false;t.sleep=false;t.hp=100;t.mh=100;
+   G.p[0].f=[m];G.p[1].f=[t];render();
+   const expected=Math.max(1,Math.floor(atk(m)*mult(C[m.id].e,C[t.id].e))-guard(t));
+   attack(0,m,{s:1,m:t});render();
+   const panel=document.getElementById('mrBattleCue'),visible=!!panel,actual=G.mrFeedback?.detail||'';
+   const width=panel?.getBoundingClientRect().width||0,stageWidth=document.querySelector('.bd.map .sw').getBoundingClientRect().width;
+   PF.efx=0;render();const hidden=!document.getElementById('mrBattleCue');PF.efx=1;
+   init(true);const isolated=!document.getElementById('mrBattleCue');
+   scr='lobby';render();return {expected,actual,visible,fits:width<=stageWidth,hidden,isolated};
+  });
+  assert.equal(feedback.visible,true);assert.ok(feedback.actual.includes('−'+feedback.expected+' HP'));
+  assert.equal(feedback.fits,true);assert.equal(feedback.hidden,true);assert.equal(feedback.isolated,true);
   // Real game engine: start the AI turn, reject a repeated request, then
   // restart before its initial delay completes. The replacement must not gain
   // energy, cards or an extra turn from the abandoned match.

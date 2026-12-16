@@ -8,7 +8,7 @@ function harness(){
  const timers=[],sleeps=[],starts=[],plays=[];
  const match=()=>({t:0,tc:1,over:false,p:[{f:[],hand:[]},{f:[],hand:[]}]});
  const ctx=vm.createContext({G:match(),scr:'game',busy:false,PS:null,sel:null,pend:null,PAUSE:false,
-  Math,render(){},tone(){},setTimeout(fn){timers.push(fn)},sleep(){return new Promise(resolve=>sleeps.push(resolve))},
+  Math,ready:m=>!m.sleep&&!m.acted,render(){},tone(){},setTimeout(fn){timers.push(fn)},sleep(){return new Promise(resolve=>sleeps.push(resolve))},
   C:{a:{e:'F'},b:{e:'I'}},atk:m=>m.a,guard:m=>m.g+(m.def?2:0),mult:()=>1});
  ctx.startTurn=i=>{starts.push([ctx.G,i]);ctx.G.tc++};
  ctx.aiPlay=async()=>{plays.push(ctx.G)};
@@ -133,4 +133,32 @@ test('styles bias only existing actions and do not change default strategy',()=>
  assert.equal(c.mrStyleScore('control',{t:'s'},'gel',p,p),4);
  assert.equal(c.mrStyleDefense('guardian',tank,p,p,false),true);
  assert.equal(c.mrStyleDefense(null,tank,p,p,false),false);
+});
+
+test('feedback distinguishes elemental advantage and resistance without changing health',()=>{
+ const h=harness(),c=h.ctx,g=c.G;g.mrDifficulty='normal';g.tc=3;c.C.a.n='Monstro A';c.C.b.n='Monstro B';
+ const m={id:'a',hp:8},t={id:'b',hp:9};
+ c.mult=()=>1.5;c.mrRecordAttack(0,m,{s:1,m:t},5);
+ assert.equal(g.mrFeedback.detail,'−5 HP em Monstro B · Vantagem elemental');
+ assert.equal(g.mrFeedback.turn,3);assert.equal(g.mrFeedback.kind,'attack');assert.equal(t.hp,9);
+ c.mult=()=>.5;c.mrRecordAttack(1,t,{s:0,m},2);assert.match(g.mrFeedback.detail,/Resistência elemental/);
+ c.mrRecordAttack(0,m,{s:1,m:null},3);assert.match(g.mrFeedback.detail,/Ataque direto/);
+ const old=g.mrFeedback;g.online=true;c.mrRememberAction(0,'spell','F','Teste','Efeito');assert.equal(g.mrFeedback,old);
+ g.online=false;g.guide={};c.mrRecordAttack(0,m,{s:1,m:null},3);assert.equal(g.mrFeedback,old);
+ c.G=h.match();c.mrRecordAttack(0,m,{s:1,m:null},3);assert.equal(c.G.mrFeedback,undefined);
+});
+test('veteran attack order prioritizes legal lethal pressure without modifying the field',()=>{
+ const c=harness().ctx;const weak={id:'a',hp:4,a:2,g:0},lethal={id:'b',hp:5,a:5,g:1},sleeping={id:'b',hp:5,a:10,g:1,sleep:true};
+ const p={f:[weak,sleeping,lethal]},e={hp:4,f:[]},g={mrDifficulty:'hard',tc:4};
+ assert.equal(c.mrAttackOrder(p,e,g)[0],lethal);assert.equal(p.f[0],weak);
+ assert.equal(c.mrAttackOrder(p,e,{...g,mrDifficulty:'normal'})[0],weak);
+ assert.equal(c.mrAttackOrder(p,e,{...g,guide:{}})[0],weak);
+});
+test('effects and attack ordering are integrated into the actual generated game',()=>{
+ assert.ok(html.includes('mrRecordAttack(i,m,t,d);hit(t,d)'));
+ assert.ok(html.includes('mrRememberAction(i,"spell"'));
+ assert.ok(html.includes('mrRememberAction(i,"summon"'));
+ assert.ok(html.includes('mrPaintBattle();return r'));
+ assert.ok(html.includes('prefers-reduced-motion:reduce){.mr-cue{animation:none}}'));
+ assert.ok(html.includes('if(G===match&&TH===scene&&scr==="game"&&!G.over)'));
 });
