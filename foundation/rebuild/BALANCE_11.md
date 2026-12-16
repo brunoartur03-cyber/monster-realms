@@ -80,7 +80,7 @@ confounded; a losing player may draw or play different cards.
 
 These signals alone are insufficient to buff/nerf those cards. We retained
 their statistics rather than treating correlation as causation. Celestor's
-revival and return-to-hand effects did, however, expose a rule integrity issue:
+revival and other cards' return-to-hand effects did, however, expose a rule integrity issue:
 the returned monster could also enter the graveyard. The free-solo correction
 retains only one copy, honors the eight-card hand cap and still processes death
 triggers. This has direct targeted unit regression coverage.
@@ -96,7 +96,7 @@ triggers. This has direct targeted unit regression coverage.
 - Morgus: +2 guard at turn start, +1 attack and guard on summon.
 - Korin: freeze chooses the strongest not-yet-frozen enemy rather than wasting
   multiple freezes on the same target.
-- The in-duel guardian tooltip explains these changes. No new saved fields.
+- The coin-toss screen and in-duel guardian tooltip explain these changes. No new saved fields.
 - Both AI difficulty benchmarks and guardian spread are tested against the
   baseline; the 51 prior tests plus six focused unit regressions and two browser
   suites verify gameplay boundaries. The battery asserts legal cards, field/hand

@@ -24,6 +24,13 @@ function mrBalancePassiveText(k,base){
  if(k==='i')return 'Ao invocar um monstro, congela o inimigo mais forte que ainda não estiver congelado.';
  return base;
 }
+function mrBalanceMatchNotice(g){
+ if(!mrBalanceEnabled(g))return '';
+ const notes={r:'Carapaça: 1 ativação por turno.',o:'Sussurro: +2 GD no turno; +1 ATK e GD ao invocar.',i:'Frio: congela inimigo ainda não congelado.'};
+ const a=notes[CHR],b=notes[OPP];
+ const lines=[a?'Você: '+a:'',b?'IA: '+b:''].filter(Boolean);
+ return lines.length?'<p class="mr-balance-note">'+lines.join(' · ')+'</p>':'';
+}
 function mrBalanceHardMonster(card,enemy){
  const f=card.ab?.w==='sum'?card.ab.f||[]:[];
  const burst=f.reduce((s,[op,n])=>s+(['dmgAll','freezeAll','poisAll','debuffAll'].includes(op)?enemy.f.length:0)+(['dmgG','dmgS','dmgW','charge','execute'].includes(op)?Math.max(1,n):0),0);
@@ -113,6 +120,8 @@ function mrSoloXp(){`);
  once("function cardInfo(id,m){const c=C[id]","function cardInfo(id,m){const c=mrBalanceCard(id)");
  once("${A.p.d}</p>","${mrBalancePassiveText(ch,A.p.d)}</p>");
  once("${A.a.c?\x60 (custa ${A.a.c} ⚡ depois das 2 grátis)\x60:''}","${mrBalanceEnabled(G)?' (até 2 usos gratuitos por duelo)':A.a.c?\x60 (custa ${A.a.c} ⚡ depois das 2 grátis)\x60:''}");
+ // The toss notice is accessible even without WebGL, long-press or hover.
+ once('<b>Sorteio</b>${G.mrStyle?', '<b>Sorteio</b>${mrBalanceMatchNotice(G)}${G.mrStyle?');
  // The card library continues to show base stats; the duel displays adjusted values.
  once('Aprendiz, Normal ou Veterano · afeta apenas duelos livres contra a IA','Aprendiz, Normal ou Veterano · balanceamento experimental apenas em duelos livres contra a IA');
  return html;

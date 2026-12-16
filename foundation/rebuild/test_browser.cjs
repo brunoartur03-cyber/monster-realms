@@ -340,7 +340,7 @@ async function run(name,engine,options,origin){
   const balanced=await page.evaluate(()=>{
    const difficulty=G.mrDifficulty,chr=CHR;const duel=mrBalanceCard('nr4').g;
    const card=cardH('nr4',null,'','').includes('GD 2');
-   CHR='r';const tip=guardInfo(0).includes('Uma vez por turno');CHR=chr;
+   CHR='r';const oldToss=G.toss;G.toss={st:'call',caller:0};const tip=tossHtml().includes('Carapaça: 1 ativação por turno.');G.toss=oldToss;CHR=chr;
    G.mrDifficulty=null;const base=mrBalanceCard('nr4').g;G.mrDifficulty=difficulty;
    return {duel,card,tip,base,unchanged:C.nr4.g};
   });

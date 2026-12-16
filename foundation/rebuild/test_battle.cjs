@@ -281,6 +281,7 @@ test('experimental card values apply only to free solo and never mutate base def
  c.scr='lobby';assert.equal(c.mrBalanceCard('nr4'),rock);
  assert.ok(html.includes('function cardH(id,m,cls,at){const c=mrBalanceCard(id)'));
  assert.ok(html.includes('const id=G.p[0].hand[PS.h],c=mrBalanceCard(id)'));
+ assert.ok(html.includes('<b>Sorteio</b>${mrBalanceMatchNotice(G)}'));
 });
 test('normal/veteran AI uses the existing limited skill only when useful',()=>{
  const h=harness(),c=h.ctx,g=c.G;g.mrDifficulty='normal';c.OPP='l';c.AU=[[0,0],[0,0]];g.p[1].hp=20;g.p[0].hp=9;
