@@ -20,7 +20,7 @@ test('guest server only serves built files, blocks cloud connections, and serves
   const get=(route,headers={},method='GET')=>new Promise((resolve,reject)=>{
    const req=http.request({host:'127.0.0.1',port:server.address().port,path:route,headers,method},res=>{const parts=[];res.on('data',p=>parts.push(p));res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,data:Buffer.concat(parts)}))});req.on('error',reject);req.end()
   });
-  const h=await get('/healthz');assert.equal(h.status,200);assert.deepEqual(JSON.parse(h.data),{status:'ok',version:'tower-balance-14',mode:'guest',cloud:false});
+  const h=await get('/healthz');assert.equal(h.status,200);assert.deepEqual(JSON.parse(h.data),{status:'ok',version:'tower-art-14',mode:'guest',cloud:false});
   const page=await get('/',{'Accept-Encoding':'gzip'});assert.equal(page.status,200);assert.equal(page.headers['content-encoding'],'gzip');assert.equal(page.headers['content-security-policy'],csp);assert.match(csp,/connect-src 'none'/);
   assert.ok(zlib.gunzipSync(page.data).toString().includes('Monster Realms — Beta 14'));
   const plain=await get('/index.html');assert.ok(plain.data.equals(zlib.gunzipSync(page.data)));

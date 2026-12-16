@@ -50,7 +50,7 @@ function accHtml(){return '<div class="mt-c"><div class="mt-i"><b>Modo convidado
  };
 })();</script></body>`.replace('rk[csqt p]','rk[csqtp]'));
  for(const forbidden of ['ftzlgvnrymvvynlgmooi','disabledbeta.supabase.co','guest-preview.invalid','sb_publishable_disabled','https://cdn.jsdelivr.net/npm/@supabase'])if(html.includes(forbidden))throw Error('Referência externa não permitida: '+forbidden);
- if(experience)html=require('./experience.cjs').patchExperience(html);if(tower)html=require('./tower_fair.cjs').patchTower(html);validate(html);return html;
+ if(experience){html=require('./experience.cjs').patchExperience(html);html=require('./polish14.cjs').patchPolish(html,{tower});}validate(html);return html;
 }
 function createGuestDist(raw,out,assets=root,options){
  const html=guestHTML(raw,options);
