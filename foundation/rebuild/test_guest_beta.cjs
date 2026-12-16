@@ -1,0 +1,30 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),zlib=require('node:zlib'),http=require('node:http');
+const {guestHTML,createGuestDist}=require('./guest-beta.cjs'),{createServer,csp}=require('./guest-server.cjs'),{validate}=require('./build.cjs');
+const raw=fs.readFileSync(path.join(__dirname,'../../index.html'),'utf8');
+test('guest build is isolated, includes Performance Engine 12, and removes cloud URL and credentials',()=>{
+ const html=guestHTML(raw);
+ assert.ok(validate(html)>30);
+ assert.ok(html.includes('mrPerfHub.sync()'));assert.ok(html.includes('const SB=Object.freeze({url:\'\',key:\'\'})'));
+ assert.ok(html.includes("const prefix='mr_guest_beta12:'+uid+':'"));
+ assert.ok(html.includes('async function accAuto(){}'));
+ assert.ok(html.includes('Modo convidado · Beta 12'));
+ assert.ok(!html.includes('supabase.co'));assert.ok(!html.includes('sb_publishable_'));assert.ok(!html.includes('cdn.jsdelivr.net/npm/@supabase'));
+ assert.ok(!html.includes("location.href=SB.url+'/auth/v1/authorize"));
+ assert.ok(!html.includes('serviceWorker.register('));
+});
+test('guest server only serves built files, blocks cloud connections, and serves gzip',async()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'mrguest12-'));let server;
+ try{
+  createGuestDist(raw,dir);server=createServer(dir);await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  const get=(route,headers={},method='GET')=>new Promise((resolve,reject)=>{
+   const req=http.request({host:'127.0.0.1',port:server.address().port,path:route,headers,method},res=>{const parts=[];res.on('data',p=>parts.push(p));res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,data:Buffer.concat(parts)}))});req.on('error',reject);req.end()
+  });
+  const h=await get('/healthz');assert.equal(h.status,200);assert.deepEqual(JSON.parse(h.data),{status:'ok',version:'performance-engine-12',mode:'guest',cloud:false});
+  const page=await get('/',{'Accept-Encoding':'gzip'});assert.equal(page.status,200);assert.equal(page.headers['content-encoding'],'gzip');assert.equal(page.headers['content-security-policy'],csp);assert.match(csp,/connect-src 'none'/);
+  assert.ok(zlib.gunzipSync(page.data).toString().includes('Monster Realms — Beta 12'));
+  const plain=await get('/index.html');assert.ok(plain.data.equals(zlib.gunzipSync(page.data)));
+  assert.equal((await get('/foundation/rebuild/build.cjs')).status,404);assert.equal((await get('/sw.js')).status,404);assert.equal((await get('/social.html')).status,404);assert.equal((await get('/',{},'POST')).status,405);
+  const manifest=await get('/manifest.webmanifest');assert.equal(manifest.status,200);assert.equal(JSON.parse(manifest.data).scope,'/');
+ } finally{if(server)await new Promise(r=>server.close(r));fs.rmSync(dir,{recursive:true,force:true})}
+});
