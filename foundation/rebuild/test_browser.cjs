@@ -336,6 +336,15 @@ async function run(name,engine,options,origin){
   });
   assert.equal(results.length,6);assert.ok(results.every(r=>r.turns>0&&r.played>0));
   await page.getByText(/Guardião: \+\d+ XP · Mundo: \+\d+ XP · Turnos: \d+/).waitFor({state:'visible'});
+  // Actual generated card and guardian tooltip show the match-local numbers.
+  const balanced=await page.evaluate(()=>{
+   const difficulty=G.mrDifficulty,chr=CHR;const duel=mrBalanceCard('nr4').g;
+   const card=cardH('nr4',null,'','').includes('GD 2');
+   CHR='r';const tip=guardInfo(0).includes('Uma vez por turno');CHR=chr;
+   G.mrDifficulty=null;const base=mrBalanceCard('nr4').g;G.mrDifficulty=difficulty;
+   return {duel,card,tip,base,unchanged:C.nr4.g};
+  });
+  assert.deepEqual(balanced,{duel:2,card:true,tip:true,base:4,unchanged:4});
   console.log(name+' full seeded matches: '+JSON.stringify(results));
   const endProfile=()=>page.evaluate(()=>({coins:PF.c,cx:PF.cx,wx:PF.wx,play:PF.st.play,win:PF.st.win||0}));
   const beforeReload=await endProfile();await page.reload();await ready();assert.deepEqual(await endProfile(),beforeReload,'guest playtest rewards must survive reload');

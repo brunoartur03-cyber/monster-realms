@@ -1,7 +1,7 @@
 name: Foundation rebuild checks
 on:
   push:
-    branches: [foundation-independent, foundation-browser-validation, core-stability-progression, battle-engine-2, battle-integrity-3, battle-feedback-7, battle-cinematic-8, arena-evolution-9, battle-playtest-10]
+    branches: [foundation-independent, foundation-browser-validation, core-stability-progression, battle-engine-2, battle-integrity-3, battle-feedback-7, battle-cinematic-8, arena-evolution-9, battle-playtest-10, balance-engine-11]
     paths:
       - 'foundation/rebuild/**'
       - 'index.html'
@@ -58,3 +58,9 @@ jobs:
           "$RUNNER_TEMP/mr-browser/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
       - name: Test actual generated game in browser
         run: NODE_PATH="$RUNNER_TEMP/mr-browser/node_modules" node foundation/rebuild/test_browser.cjs ${{ matrix.engine }}
+      - name: Balance benchmark (baseline and candidate, 770 matches each)
+        if: matrix.engine == 'chromium'
+        run: NODE_PATH="$RUNNER_TEMP/mr-browser/node_modules" node foundation/rebuild/balance_sim.cjs
+      - name: Independent seeded holdout (770 matches each)
+        if: matrix.engine == 'chromium'
+        run: MR_BALANCE_SEED_OFFSET=700000 NODE_PATH="$RUNNER_TEMP/mr-browser/node_modules" node foundation/rebuild/balance_sim.cjs
