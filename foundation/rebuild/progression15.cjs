@@ -67,7 +67,8 @@ let AU=[[0,0],[0,0]];`);
  once("function mrBalancePassiveText(k,base){","function mrBalancePassiveText(k,base){return base;"); 
  once("function mrBalanceMatchNotice(g){","function mrBalanceMatchNotice(g){return '';"); 
  // First-turn initiative compensation, using a smaller opening energy budget.
- once('p.max=Math.min(8+(i&&G.dif?G.dif.e:0),p.max+3);','p.max=Math.min(8+(i&&G.dif?G.dif.e:0),p.max+(G.guide?3:G.tc===1?2:G.tc===3?4:3));');
+ once('p.max=Math.min(8+(i&&G.dif?G.dif.e:0),p.max+3);','p.max=Math.min(8+(i&&G.dif?G.dif.e:0),p.max+(G.guide?3:G.tc===1?1:G.tc===3?5:3));');
+ once('p.ess=p.max;draw(p,1);','p.ess=p.max;draw(p,!G.guide&&G.tc===2?2:1);');
  once('function summon(i,h,dfn){',`
 let mr15GuideOn=false;
 function mr15GuideCards(on){if(mr15GuideOn===on)return;mr15GuideOn=on;for(const [id,card] of Object.entries(on?MR15_OLD:MR15_NEW))C[id]={...card};for(const k of Object.keys(ABIL))Object.assign(ABIL[k],on?MR15_GUARD_OLD[k]:MR15_GUARD_NEW[k])}
