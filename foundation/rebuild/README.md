@@ -117,3 +117,27 @@ separate. Node and actual-page browser regression checks cover visual events, bo
 effect preference, reduced motion, mode isolation and existing progress safeguards.
 Physical mobile testing and dedicated WebGL visual review are still required. No
 production deployment, database migration, or changes to main.
+
+## Arena Evolution 9 — responsive elemental arenas
+
+Free solo retains the original five arena artworks and purchased field skins, and now
+adds theme-aware edge lighting/depth plus a short, localized ambient reaction to the
+existing elemental attacks, spells, summons and skills. The equipped skin remains
+visible as a static background even when animated backgrounds are disabled. Nine
+existing atmospheric variants have matching accents; no new field unlocks or art
+assets have been added.
+
+The selected camera angle and zoom remain the target, with eased position/look-at
+transitions, reduced idle drift and shake, and monster label projection after camera
+movement in free solo. New matches reset interpolation. Existing Three.js point
+lights receive a bounded pulse instead of rapid random storm flicker in free solo.
+Low graphics, disabled effects, pause and OS reduced motion stop the animated
+background and arena particles and suppress arena reactions/drift; the original
+monster animations and existing combat rules are preserved. Medium/high/ultra
+graphics use adaptive ambient particle density with a narrow-screen cap. No new
+continuous rendering loop or stored gameplay fields are required.
+
+Node and browser tests cover the five themes, skin preservation, camera interpolation
+and reset, visual reaction, density, noninteractive layers and reduced motion.
+Physical-device/WebGL visual review and performance profiling remain necessary.
+No changes to main, production, the database, card rules, progression or rewards.

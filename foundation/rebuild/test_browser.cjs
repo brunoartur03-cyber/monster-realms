@@ -155,6 +155,36 @@ async function run(name,engine,options,origin){
    const absent=!G.mrCine&&!document.querySelector('.mr-cinematics');scr='lobby';render();return absent;
   });
   assert.equal(reduced,true);await page.emulateMedia({reducedMotion:'no-preference'});
+
+  // Exercise five arena palettes, skin preservation, reactive light and mobile quality.
+  const arena=await page.evaluate(()=>{
+   const saved={arn:ARN,gq:PF.gq,efx:PF.efx,rsk:PF.rsk};
+   try{
+    PF.efx=1;PF.gq=2;PF.rsk={...(PF.rsk||{}),campo:null};init(false);G.toss=null;busy=false;G.tc=5;
+    const themes=[0,1,2,3,4].map(i=>{ARN=i;render();return document.querySelector('#stage>.mr-arena-ambience')?.dataset.theme});
+    mrCineEvent('spell',0,null,'I');render();
+    const reaction=!!document.querySelector('.mr-arena-reaction'),noninteractive=getComputedStyle(document.querySelector('.mr-arena-ambience')).pointerEvents==='none';
+    const k=Object.keys(SKFIELD).find(k=>SKFIELD[k]&&RSK.campo[k]);if(k==null)throw Error('No existing field skin');
+    PF.rsk.campo=k;PF.gq=0;render();
+    const skin=duelBg().includes(bu(SKFIELD[k]));
+    const staticMode=!mrArenaMotion(G)&&!document.querySelector('.mr-arena-reaction')&&!!document.querySelector('.mr-arena-ambience');
+    const cap=mrArenaDensity({gq:3},400);
+    PF.efx=0;render();const disabled=!document.querySelector('.mr-arena-ambience');
+    return {themes,reaction,noninteractive,skin,staticMode,cap,disabled};
+   }finally{ARN=saved.arn;PF.gq=saved.gq;PF.efx=saved.efx;PF.rsk=saved.rsk;scr='lobby';render()}
+  });
+  assert.deepEqual(arena.themes,['fire','ice','storm','abyss','light']);
+  for(const k of ['reaction','noninteractive','skin','staticMode','disabled'])assert.equal(arena[k],true,k);
+  assert.equal(arena.cap,.62);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const arenaReduced=await page.evaluate(()=>{
+   const old=PF.gq;PF.gq=3;init(false);G.toss=null;busy=false;G.tc=5;render();
+   return {static:!mrArenaMotion(G),noReaction:!document.querySelector('.mr-arena-reaction'),old};
+  });
+  assert.equal(arenaReduced.static,true);assert.equal(arenaReduced.noReaction,true);
+  await page.waitForFunction(()=>!document.getElementById('ffx'));
+  await page.evaluate(old=>{PF.gq=old;scr='lobby';render()},arenaReduced.old);
+  await page.emulateMedia({reducedMotion:'no-preference'});
   // Real game engine: start the AI turn, reject a repeated request, then
   // restart before its initial delay completes. The replacement must not gain
   // energy, cards or an extra turn from the abandoned match.

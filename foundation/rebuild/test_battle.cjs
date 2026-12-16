@@ -200,3 +200,49 @@ test('visual events connect to the actual damage, cast, summon, skill and defeat
  assert.ok(html.includes('mrCineRender();mrPaintBattle();return r'));
  assert.ok(html.includes('.mr-cinematics{display:none!important}'));
 });
+
+test('arena palettes preserve selected themes and equipped skin variants',()=>{
+ const c=harness().ctx;
+ assert.deepEqual([0,1,2,3,4].map(i=>c.mrArenaProfile(i,null).kind),['fire','ice','storm','abyss','light']);
+ assert.equal(c.mrArenaProfile(0,'Floresta').kind,'forest');
+ assert.equal(c.mrArenaProfile(3,'Aurora Carmesim').kind,'blood');
+ assert.equal(c.mrArenaProfile(1,'constructor').kind,'ice');
+ c.PF={rsk:{campo:0}};c.SKFIELD=['owned-art'];c.RSK={campo:[['Aurora']]};
+ const skin=c.mrArenaSkin();assert.equal(skin.src,'owned-art');assert.equal(skin.name,'Aurora');
+ c.PF.rsk.campo=999;assert.equal(c.mrArenaSkin(),null);
+});
+test('arena motion, particle budget and lighting are adaptive and bounded',()=>{
+ const h=harness(),c=h.ctx,g=c.G;g.mrDifficulty='normal';c.PF={gq:2,efx:1};
+ assert.equal(c.mrArenaMotion(g),true);
+ assert.equal(c.mrArenaDensity({gq:0},1200),0);
+ assert.equal(c.mrArenaDensity({gq:1},1200),.45);
+ assert.equal(c.mrArenaDensity({gq:3},400),.62);
+ assert.equal(c.mrArenaDensity({gq:3},1200),1);
+ const pt={s:1,slot:0,x:-4,z:-3};g.mrCine=[{kind:'spell',point:pt,element:'I',at:100}];
+ const active=c.mrArenaReaction(g,480);assert.equal(active.point,pt);assert.equal(active.color,'#9deaff');
+ assert.equal(c.mrArenaReaction(g,900),null);
+ assert.ok(c.mrArenaLight(g,0,480,true)>.72&&c.mrArenaLight(g,0,480,true)<1.2);
+ assert.equal(c.mrArenaLight(g,0,480,false),.7);
+ c.PF.gq=0;assert.equal(c.mrArenaMotion(g),false);
+ c.PF.gq=3;c.PF.efx=0;assert.equal(c.mrArenaMotion(g),false);
+ c.PF.efx=1;c.matchMedia=()=>({matches:true});assert.equal(c.mrArenaMotion(g),false);
+ c.matchMedia=()=>({matches:false});c.PAUSE=true;assert.equal(c.mrArenaMotion(g),false);
+ c.PAUSE=false;g.online=true;assert.equal(c.mrArenaMotion(g),false);assert.equal(c.mrArenaReaction(g,480),null);
+});
+test('camera preserves target, interpolates, and resets when a duel changes',()=>{
+ const h=harness(),c=h.ctx,g=c.G;g.mrDifficulty='normal';
+ let pos,look;const T={cam:{position:{set:(...p)=>{pos=p}},lookAt:(...p)=>{look=p}}};
+ c.mrArenaCamera(T,g,[0,10,12],[0,0,0],.016,true);assert.deepEqual(pos,[0,10,12]);
+ const target=[10,10,12];c.mrArenaCamera(T,g,target,[1,0,0],.016,true);
+ assert.ok(pos[0]>0&&pos[0]<10);assert.ok(look[0]>0&&look[0]<1);assert.deepEqual(target,[10,10,12]);
+ const next=h.match();next.mrDifficulty='normal';c.mrArenaCamera(T,next,target,[1,0,0],.016,true);assert.deepEqual(pos,target);
+ c.mrArenaCamera(T,next,[0,17,6],[0,0,0],.016,false);assert.deepEqual(pos,[0,17,6]);assert.equal(T.mrArenaView,null);
+});
+test('arena integration preserves base art and caps the original ambient renderer',()=>{
+ assert.ok(html.includes('return skinFieldBg()||o()'));
+ assert.ok(html.includes('mrArenaPaint();mrCineRender();mrPaintBattle();return r'));
+ assert.ok(html.includes('mrArenaSolo(G)&&!mrArenaMotion(G)'));
+ assert.ok(html.includes('FX.parts.length>N)FX.parts.length=N'));
+ assert.ok(html.includes('mrArenaCamera(T,G,'));
+ assert.ok(html.includes('T.pt.visible=motion'));
+});
