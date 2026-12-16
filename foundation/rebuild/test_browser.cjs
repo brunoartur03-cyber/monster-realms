@@ -264,7 +264,7 @@ async function run(name,engine,options,origin){
   // Use the guest profile and a separate test-only route; no cloud writes.
   await settings();await click('accOut');
   await page.waitForFunction(()=>typeof MRStorage!=='undefined'&&MRStorage.owner==='guest'&&document.readyState==='complete');
-  await page.goto(origin+'/playtest');await ready();assert.equal((await state()).owner,'guest');
+  await page.goto(origin+'/playtest');await ready();assert.equal((await state()).owner,'guest');const playtestSaves=saves().length;
   // Run the actual game logic, omitting UI repaint and artificial animation waits
   // during simulation. Restore the normal renderer to check the final result UI.
   const results=await page.evaluate(async()=>{
@@ -325,7 +325,8 @@ async function run(name,engine,options,origin){
      check(after.coins-before.coins===coins&&after.play-before.play===1&&after.win-before.win===(won?1:0),'wrong settlement');
      check(after.guardian-before.guardian===gx&&after.world-before.world===wx,'incorrect XP');
      check(G.mrResult.guardianXp===gx&&G.mrResult.worldXp===wx&&G.mrResult.turns===G.tc,'wrong debrief');
-     const stored=JSON.parse(localStorage.getItem(PFK));
+     const stored=JSON.parse(MRStorage.getItem(PFK));
+     check(!!stored,'missing namespaced progress');
      check(stored.c===after.coins&&stored.cx[CHR]===after.guardian&&stored.wx===after.world&&stored.st.play===after.play,'progress not saved');
      const ending=G.over;endStats();clean();check(JSON.stringify(stats())===JSON.stringify(after)&&G.over===ending,'repeated settlement');
      rows.push({difficulty,style,seed,result:ending,turns:G.tc,first,played,attacks,coins,gx,wx});
@@ -336,6 +337,9 @@ async function run(name,engine,options,origin){
   assert.equal(results.length,6);assert.ok(results.every(r=>r.turns>0&&r.played>0));
   await page.getByText(/Guardião: \+\d+ XP · Mundo: \+\d+ XP · Turnos: \d+/).waitFor({state:'visible'});
   console.log(name+' full seeded matches: '+JSON.stringify(results));
+  const endProfile=()=>page.evaluate(()=>({coins:PF.c,cx:PF.cx,wx:PF.wx,play:PF.st.play,win:PF.st.win||0}));
+  const beforeReload=await endProfile();await page.reload();await ready();assert.deepEqual(await endProfile(),beforeReload,'guest playtest rewards must survive reload');
+  assert.equal(saves().length,playtestSaves,'guest playtest must not write cloud progress');
   assert.deepEqual(errors,[],'Unhandled browser errors in '+name);
   console.log(name+': guest persistence, OAuth callback (mock), explicit save, storage failure, conflict, history restore, logout and account isolation passed');
  }finally{await browser.close()}
