@@ -100,7 +100,7 @@ function renderBoard(){`);
  section('window.dFilter=function(q){','const ELC=',String.raw`
 window.dFilter=function(q){mr13DeckState.q=String(q||'');mr13FilterCollection()};
 mr13DeckUI();dFilter(mr13DeckState.q);}
-const mr13Normalize=${normalize.toString()},mr13DeckFacts=${deckFacts.toString()},mr13DeckTips=${deckTips.toString()};
+const mr13Normalize=${normalize.toString()},mr13DeckFacts=${deckFacts.toString()},mr13DeckTips=${deckTips.toString().replace("deckFacts(","mr13DeckFacts(")};
 const mr13DeckState={q:'',cost:'all',element:'all',order:'cost',owned:false};
 function mr13FilterCollection(){
  const grid=document.querySelector('#dcol');if(!grid)return;
