@@ -164,3 +164,16 @@ and confirms unchanged non-solo settlement. This is automated regression
 coverage, not a human playtest or a statistical balance study. Physical device
 performance and larger player-driven matchup sampling remain necessary.
 No production deployment, main merge, or production database access.
+
+## Balance Engine 11 — controlled solo balance
+
+The next isolated branch adds a match-local experimental profile, measured by a
+reproducible baseline/candidate/holdout tournament. The profile adjusts 22 card
+stats and three guardian passives, improves real Normal/Veteran AI skill use
+and Veteran tactics, and prevents returned/revived cards from duplicating into
+the graveyard. Base card definitions, collection, tutorial, tower, ranked,
+online, XP and payouts are preserved. The in-duel UI uses the effective numbers.
+See [BALANCE_11.md](BALANCE_11.md) for the detailed methodology, measured guardian
+and AI rates, card-level signals, and reproduction commands. The benchmark omits
+presentation and animation, so its engine timings are not a physical-device FPS
+claim. Main and production services remain untouched.

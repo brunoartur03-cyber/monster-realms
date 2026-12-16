@@ -363,6 +363,6 @@ async function aiPlay(){`);
  '@media(prefers-reduced-motion:reduce){.mr-cinematics{display:none!important}}'+
  '</style></head>');
 
- return require('./playtest.cjs').patchPlaytest(require('./arena.cjs').patchArena(html));
+ return require('./balance.cjs').patchBalance(require('./playtest.cjs').patchPlaytest(require('./arena.cjs').patchArena(html)));
 }
 module.exports={patchBattle};

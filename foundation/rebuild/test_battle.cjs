@@ -271,3 +271,55 @@ test('solo result captures actual character and world XP once and keeps payout r
  }
  assert.ok(html.includes("fxRun(i,p.f[p.f.length-1],'sum');clean(true);"));
 });
+
+test('experimental card values apply only to free solo and never mutate base definitions',()=>{
+ const h=harness(),c=h.ctx,g=c.G;const rock={a:1,g:4,h:5,t:'m',e:'T'};c.C.nr4=rock;
+ assert.equal(c.mrBalanceStat('nr4','g'),4);g.mrDifficulty='normal';
+ assert.equal(c.mrBalanceStat('nr4','g'),2);assert.equal(c.mrBalanceCard('nr4').h,4);
+ assert.equal(rock.g,4);assert.equal(rock.h,5);
+ for(const mode of ['online','guide']){g[mode]=true;assert.equal(c.mrBalanceCard('nr4'),rock);delete g[mode]}
+ c.scr='lobby';assert.equal(c.mrBalanceCard('nr4'),rock);
+ assert.ok(html.includes('function cardH(id,m,cls,at){const c=mrBalanceCard(id)'));
+ assert.ok(html.includes('const id=G.p[0].hand[PS.h],c=mrBalanceCard(id)'));
+});
+test('normal/veteran AI uses the existing limited skill only when useful',()=>{
+ const h=harness(),c=h.ctx,g=c.G;g.mrDifficulty='normal';c.OPP='l';c.AU=[[0,0],[0,0]];g.p[1].hp=20;g.p[0].hp=9;
+ g.p[0].f=[{id:'a',a:3,hp:3}];assert.equal(c.mrAiSkillWanted(g),false);
+ g.mrDifficulty='hard';assert.equal(c.mrAiSkillWanted(g),true);
+ c.AU[1][0]=2;assert.equal(c.mrAiSkillWanted(g),false);c.AU[1][0]=0;
+ g.mrDifficulty='easy';assert.equal(c.mrAiSkillWanted(g),false);g.mrDifficulty='hard';g.online=true;
+ assert.equal(c.mrAiSkillWanted(g),false);
+ assert.ok(html.includes('useAbX(1,true)'));
+});
+test('veteran spell planner avoids redundant defense and freeze, preserves legal targets',()=>{
+ const c=harness().ctx;c.HPMAX=40;const p={hp:25,f:[]},e={hp:25,f:[{id:'a',a:4,hp:5,frozen:1}]};
+ const own={id:'b',a:3,hp:3,mh:5,gb:3,veil:1};p.f=[own];c.vt=()=>[{s:1,m:own}];
+ assert.equal(c.mrBalanceHardSpell('mur',{s:1,t:{s:1,m:own}},p,e),false);
+ assert.equal(c.mrBalanceHardSpell('veu',{s:1,t:{s:1,m:own}},p,e),false);
+ assert.equal(c.mrBalanceHardSpell('nev',{s:5},p,e),false);
+ own.gb=0;assert.equal(c.mrBalanceHardSpell('mur',false,p,e).t.m,own);
+});
+test('solo fast action selection preserves the first highest score and does not alter candidates',()=>{
+ const c=harness().ctx;c.G.mrDifficulty='hard';const x=[{id:'a',s:3},{id:'b',s:9},{id:'c',s:9}];
+ assert.equal(c.mrChoose(x,'hard'),x[1]);assert.equal(c.mrChoose(x,'normal'),x[1]);assert.equal(c.mrChoose([],'hard'),null);
+ assert.deepEqual(x.map(t=>t.id),['a','b','c']);
+});
+test('solo returned and revived monsters respect hand cap and cannot duplicate into graveyard',()=>{
+ const h=harness(),c=h.ctx,g=c.G;c.NOB=0;c.PF={efx:0};c.abDeath=()=>{};c.endStats=()=>{};c.sfxEnd=()=>{};c.fxRun=()=>{};
+ c.C.rt={e:'F',ab:{w:'die',f:[['returnHand',0]]}};c.C.rv={e:'F',ab:{w:'die',f:[['revive',3]]}};
+ c.mk=id=>({id,hp:5,mh:5,def:true,a:1});c.efxNote=()=>{};g.mrDifficulty='normal';g.p[0].hp=g.p[1].hp=40;
+ vm.runInContext(segment('function clean(deferResult=false){','function startTurn(i){')+segment('fxRun=function(i,m,w,src){','</script>'),c);
+ const p=g.p[0];const dead=id=>({id,hp:0,mh:5,def:true,a:1});
+ p.hand=Array(7).fill('a');p.f=[dead('rt')];c.clean();assert.equal(p.hand.length,8);assert.equal((p.gy||[]).length,0);
+ p.f=[dead('rt')];c.clean();assert.equal(p.hand.length,8);assert.deepEqual(Array.from(p.gy),['rt']);
+ p.f=[dead('rv')];c.clean();assert.equal(p.f.length,1);assert.equal(p.f[0].hp,3);assert.deepEqual(Array.from(p.gy),['rt']);
+ p.f[0].hp=0;c.clean();assert.equal(p.f.length,0);assert.deepEqual(Array.from(p.gy),['rt','rv']);
+});
+test('solo Dorvan death trigger is bounded per turn; the non-solo passive stays unchanged',()=>{
+ const h=harness(),c=h.ctx,g=c.G;g.mrDifficulty='normal';c.CHR='r';c.OPP='m';c.strongest=a=>a[0];c.inc=()=>{};c.hit=(t,n)=>{t.m.hp-=n};
+ const m={hp:10};g.p[1].f=[m];
+ vm.runInContext(segment('function abDeath(s,m){','function useAb(){'),c);
+ c.abDeath(0,{});c.abDeath(0,{});assert.equal(m.hp,9);
+ g.tc++;c.abDeath(0,{});assert.equal(m.hp,8);g.mrDifficulty=null;
+ c.abDeath(0,{});c.abDeath(0,{});assert.equal(m.hp,6);
+});
