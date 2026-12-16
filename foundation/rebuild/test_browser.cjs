@@ -11,10 +11,10 @@ const mime={'icon-192.png':'image/png','apple-touch-icon.png':'image/png','icon-
 const clone=v=>JSON.parse(JSON.stringify(v));
 const date=()=>new Date().toISOString();
 async function main(){
- let html,origin;
+ let html,playtestHtml,origin;
  const server=http.createServer((req,res)=>{
   const pathname=new URL(req.url,'http://localhost').pathname;
-  if(pathname==='/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(html);return}
+  if(pathname==='/'||pathname==='/playtest'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(pathname==='/playtest'?playtestHtml:html);return}
   const name=pathname.slice(1);
   if(Object.hasOwn(mime,name)&&fs.existsSync(path.join(root,name))){res.writeHead(200,{'Content-Type':mime[name]});fs.createReadStream(path.join(root,name)).pipe(res);return}
   res.writeHead(404);res.end();
@@ -23,6 +23,9 @@ async function main(){
  try{
   origin='http://127.0.0.1:'+server.address().port;
   html=configure(raw,backend,'sb_publishable_test',origin);
+  // Only the isolated playtest route skips animation delays, not game rules.
+  const delay='const sleep=ms=>new Promise(r=>{';assert.equal(html.split(delay).length,2);
+  playtestHtml=html.replace(delay,'const sleep=ms=>Promise.resolve();const mrOriginalSleep=ms=>new Promise(r=>{');
   const chosen=process.argv[2];
   for(const [name,engine,options] of [
    ['chromium',chromium,{viewport:{width:1280,height:800}}],
@@ -256,6 +259,83 @@ async function run(name,engine,options,origin){
   await page.waitForFunction(()=>ACC.rev===1&&!ACC.busy);
   assert.equal(JSON.parse(cloud.get('B').data.ls.mr_pf1).nick,'Jogador B');
   assert.equal(JSON.parse(cloud.get('A').data.ls.mr_pf1).nick,'Jogador A');
+
+  // Full automated matches on the real engine with seeded draws and legal actions.
+  // Use the guest profile and a separate test-only route; no cloud writes.
+  await settings();await click('accOut');
+  await page.waitForFunction(()=>typeof MRStorage!=='undefined'&&MRStorage.owner==='guest'&&document.readyState==='complete');
+  await page.goto(origin+'/playtest');await ready();assert.equal((await state()).owner,'guest');
+  // Run the actual game logic, omitting UI repaint and artificial animation waits
+  // during simulation. Restore the normal renderer to check the final result UI.
+  const results=await page.evaluate(async()=>{
+   const check=(ok,msg)=>{if(!ok)throw Error(msg+' ['+PF.aiDifficulty+' turn '+(G?.tc||0)+']')};
+   const originalRender=render,random=Math.random,rows=[];
+   PF.efx=0;PF.gq=0;PF.vm=0;PF.vs=0;SM=2;TOW.on=false;RANK=null;
+   const xp=()=>({guardian:(PF.cx||{})[CHR]||0,world:PF.wx||0});
+   const stats=()=>({coins:PF.c,play:PF.st.play||0,win:PF.st.win||0,...xp()});
+   const invariants=()=>{
+    for(const p of G.p){
+     check(Number.isFinite(p.hp)&&Number.isFinite(p.ess)&&p.ess>=0,'invalid HP/essence');
+     check(p.f.length<=4&&p.hand.length<=8,'field/hand limit');
+     check(p.f.every(m=>C[m.id]&&Number.isFinite(m.hp)&&m.hp>0),'invalid field monster');
+     check(p.hand.every(id=>!!C[id])&&p.deck.every(id=>!!C[id]),'invalid card');
+    }
+   };
+   try{
+    render=()=>{};
+    for(const [difficulty,style,seed] of [['easy','aggro',11],['easy','control',53],['normal','balanced',29],['normal','elemental',71],['hard','guardian',37],['hard','boss',91]]){
+     let n=seed;Math.random=()=>{n=(1664525*n+1013904223)>>>0;return n/4294967296};
+     PF.aiDifficulty=difficulty;PF.aiStyle=style;
+     const before=stats(),c=lvInfo(before.guardian,CHR_MAX,0),w=lvInfo(before.world,WORLD_MAX,1);
+     init(false);check(G.mrDifficulty===difficulty,'wrong difficulty');
+     // The human side calls the coin; actual tossFlip/tossGo determine the starter.
+     G.toss.caller=0;G.toss.call='cara';await tossFlip();check(G.toss.st==='res','coin not resolved');await tossGo();
+     const first=G.tc;let cycles=0,played=0,attacks=0;
+     while(!G.over&&cycles++<120){
+      check(G.t===0&&!busy&&!G.toss,'player turn not restored');invariants();
+      const p=G.p[0],e=G.p[1];
+      // Play legal affordable monsters/spells; targeted spells use vt().
+      for(let k=0;k<8&&!G.over;k++){
+       const choices=p.hand.map((id,i)=>({id,i,c:C[id]})).filter(x=>x.c.c<=p.ess&&(x.c.t==='m'?p.f.length<4:!need(x.id)||vt(0,x.id).length>0));
+       if(!choices.length)break;
+       choices.sort((a,b)=>(b.c.t==='m'?10+b.c.a+b.c.h*.2:b.c.c)-(a.c.t==='m'?10+a.c.a+a.c.h*.2:a.c.c));
+       const x=choices[0];
+       if(x.c.t==='m')summon(0,x.i,false);
+       else{
+        const targets=need(x.id)?vt(0,x.id):[];
+        const target=targets.find(t=>t.s===1&&t.m)||targets.find(t=>t.s===0&&t.m&&t.m.hp<t.m.mh)||targets[0]||null;
+        cast(0,x.i,target);
+       }
+       played++;invariants();
+      }
+      if(!G.over&&e.f.length>=2&&AU[0][0]<2){useAb();invariants()}
+      for(const m of [...p.f]){
+       if(G.over)break;
+       if(!p.f.includes(m)||!ready(m)||m.stuck||m.def)continue;
+       const target=e.f.filter(t=>!t.veil).sort((a,b)=>a.hp-b.hp)[0];
+       if(!target&&!canHitG(0))continue;
+       attack(0,m,{s:1,m:target||null});attacks++;invariants();
+      }
+      if(!G.over){const tc=G.tc;await endTurn();check(G.tc>tc,'turn did not advance')}
+     }
+     check(['win','lose'].includes(G.over),'duel did not finish');
+     check(G.mrStatsDone&&G.mrResult&&played>0,'result not settled or no cards played');
+     const after=stats(),won=G.over==='win',pct=won?{easy:20,normal:25,hard:35}[difficulty]:10,coins=won?{easy:8,normal:10,hard:15}[difficulty]:0;
+     const gx=Math.max(1,Math.round((c.need||lvNeed(c.L,0))*pct/100)),wx=Math.max(1,Math.round((w.need||lvNeed(w.L,1))*pct/100));
+     check(after.coins-before.coins===coins&&after.play-before.play===1&&after.win-before.win===(won?1:0),'wrong settlement');
+     check(after.guardian-before.guardian===gx&&after.world-before.world===wx,'incorrect XP');
+     check(G.mrResult.guardianXp===gx&&G.mrResult.worldXp===wx&&G.mrResult.turns===G.tc,'wrong debrief');
+     const stored=JSON.parse(localStorage.getItem(PFK));
+     check(stored.c===after.coins&&stored.cx[CHR]===after.guardian&&stored.wx===after.world&&stored.st.play===after.play,'progress not saved');
+     const ending=G.over;endStats();clean();check(JSON.stringify(stats())===JSON.stringify(after)&&G.over===ending,'repeated settlement');
+     rows.push({difficulty,style,seed,result:ending,turns:G.tc,first,played,attacks,coins,gx,wx});
+    }
+   }finally{Math.random=random;render=originalRender}
+   render();return rows;
+  });
+  assert.equal(results.length,6);assert.ok(results.every(r=>r.turns>0&&r.played>0));
+  await page.getByText(/Guardião: \+\d+ XP · Mundo: \+\d+ XP · Turnos: \d+/).waitFor({state:'visible'});
+  console.log(name+' full seeded matches: '+JSON.stringify(results));
   assert.deepEqual(errors,[],'Unhandled browser errors in '+name);
   console.log(name+': guest persistence, OAuth callback (mock), explicit save, storage failure, conflict, history restore, logout and account isolation passed');
  }finally{await browser.close()}

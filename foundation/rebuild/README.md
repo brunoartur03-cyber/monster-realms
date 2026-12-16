@@ -141,3 +141,26 @@ Node and browser tests cover the five themes, skin preservation, camera interpol
 and reset, visual reaction, density, noninteractive layers and reduced motion.
 Physical-device/WebGL visual review and performance profiling remain necessary.
 No changes to main, production, the database, card rules, progression or rewards.
+
+## Battle Playtest 10 — complete solo duels and settlement
+
+Free solo now resolves both phases of summon effects before deciding the final
+outcome. The first death pass still removes defeated monsters and applies their
+effects; the existing loss-first simultaneous-defeat rule remains unchanged.
+The final result cannot be overwritten by a later cleanup. Other modes keep
+their previous settlement timing. The end screen now reports actual guardian XP,
+world XP, and elapsed turns beside the existing difficulty and XP percentage.
+No card stats, XP formula, coin payouts, progression requirements, or schema were
+changed.
+
+The browser suite now also exercises six complete seeded duels per engine,
+two at each difficulty, against six AI archetypes. The isolated test-only route
+skips animation delays; the simulations use the actual legal engine actions
+and AI, with rendering restored for the result screen. They check card and
+field limits, turn transitions, complete outcomes, one-time settlement, actual
+level-specific XP, coin totals, win/play counters and local persistence.
+A unit regression covers a simultaneous terminal state between summon phases
+and confirms unchanged non-solo settlement. This is automated regression
+coverage, not a human playtest or a statistical balance study. Physical device
+performance and larger player-driven matchup sampling remain necessary.
+No production deployment, main merge, or production database access.

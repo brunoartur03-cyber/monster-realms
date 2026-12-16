@@ -246,3 +246,28 @@ test('arena integration preserves base art and caps the original ambient rendere
  assert.ok(html.includes('mrArenaCamera(T,G,'));
  assert.ok(html.includes('T.pt.visible=motion'));
 });
+
+test('solo summon defers settlement until all effects resolve and latches the outcome',()=>{
+ const h=harness(),ctx=h.ctx;ctx.NOB=0;
+ let settlements=0,sounds=0;ctx.endStats=()=>settlements++;ctx.sfxEnd=()=>sounds++;
+ vm.runInContext(segment('function clean(deferResult=false){','function startTurn(i){'),ctx);
+ const g=ctx.G;g.mrDifficulty='normal';g.p[0].hp=1;g.p[1].hp=0;
+ ctx.clean(true);assert.equal(g.over,false);assert.equal(settlements,0);assert.equal(sounds,0);
+ // Second phase can exhaust the summoner: preserve the established tie rule.
+ g.p[0].hp=0;ctx.clean();assert.equal(g.over,'lose');assert.equal(settlements,1);assert.equal(sounds,1);
+ g.p[0].hp=5;ctx.clean();assert.equal(g.over,'lose');assert.equal(settlements,1);assert.equal(sounds,1);
+ const other=h.match();ctx.G=other;other.p[0].hp=5;other.p[1].hp=0;
+ ctx.clean(true);assert.equal(other.over,'win','non-solo settlement remains unchanged');
+});
+test('solo result captures actual character and world XP once and keeps payout rules',()=>{
+ for(const [difficulty,won,coins,pct] of [['easy',true,8,20],['normal',true,10,25],['hard',true,15,35],['hard',false,0,10]]){
+  const h=harness(),c=h.ctx,g=c.G;g.mrDifficulty=difficulty;g.over=won?'win':'lose';g.tc=7;
+  c.RANK=null;c.TOW={on:false};c.CHR='a';c.PF={c:3,cx:{a:11},wx:22};c.inc=()=>{};c.pfSave=()=>{};c.accAuto=()=>{};
+  c.gainXP=n=>{assert.equal(n,pct);c.PF.cx.a+=2*n;c.PF.wx+=3*n};
+  vm.runInContext(segment('function endStats(){','function ovHtml(){'),c);
+  c.endStats();c.endStats();assert.equal(c.PF.c,3+coins);assert.equal(g.mrXp,pct);
+  assert.equal(g.mrResult.guardianXp,2*pct);assert.equal(g.mrResult.worldXp,3*pct);assert.equal(g.mrResult.turns,7);
+  assert.ok(c.mrSoloDebrief(g).includes('Guardião: +'+2*pct+' XP'));g.online=true;assert.equal(c.mrSoloDebrief(g),'');
+ }
+ assert.ok(html.includes("fxRun(i,p.f[p.f.length-1],'sum');clean(true);"));
+});
