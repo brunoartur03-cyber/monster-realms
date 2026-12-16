@@ -162,3 +162,41 @@ test('effects and attack ordering are integrated into the actual generated game'
  assert.ok(html.includes('prefers-reduced-motion:reduce){.mr-cue{animation:none}}'));
  assert.ok(html.includes('if(G===match&&TH===scene&&scr==="game"&&!G.over)'));
 });
+
+test('cinematic queue is bounded, expires, and never changes HP or match state',()=>{
+ const h=harness(),c=h.ctx,g=c.G;g.mrDifficulty='normal';g.tc=5;c.PF={efx:1,gq:0};
+ const m={id:'a',hp:8,mh:10},target={id:'b',hp:9,mh:10};g.p[0].f=[m];g.p[1].f=[target];
+ for(let i=0;i<12;i++)c.mrCineEvent('attack',1,target,'F',0,{s:0,m},'leap',100+i);
+ assert.equal(g.mrCine.length,4);assert.equal(g.mrCine[0].at,108);assert.equal(g.mrCine[3].style,'slash');
+ assert.equal(g.mrCine[3].point.slot,0);assert.equal(g.mrCine[3].from.s,0);
+ assert.equal(c.mrCineQueue(g,1000).length,0);
+ assert.equal(m.hp,8);assert.equal(target.hp,9);assert.equal(g.tc,5);
+ c.PF.gq=2;for(let i=0;i<12;i++)c.mrCineEvent('spell',1,target,'I',0,null,null,100+i);
+ assert.equal(g.mrCine.length,8);
+ c.mrCineEvent('fall',1,{id:'a'},'N',0,null,null,112);assert.equal(g.mrCine.length,8);
+ assert.equal(g.mrCine.at(-1).kind,'spell');
+ c.G=h.match();c.G.mrDifficulty='normal';assert.equal(c.G.mrCine,undefined);
+});
+test('effects honor accessibility, pause and mode isolation; hit/heal numbers reflect actual HP',()=>{
+ const h=harness(),c=h.ctx,g=c.G;g.mrDifficulty='normal';c.PF={efx:1,gq:2};c.HPMAX=30;
+ const m={id:'a',hp:3,mh:10};g.p[0].f=[m];
+ c.mrCineDelta({s:0,m},7,'damage');assert.equal(g.mrCine.at(-1).amount,3);
+ c.mrCineDelta({s:0,m},20,'heal');assert.equal(g.mrCine.at(-1).amount,7);
+ c.mrCineDelta({s:0,m},0,'damage');assert.equal(g.mrCine.at(-1).kind,'status');
+ assert.equal(m.hp,3);
+ const before=g.mrCine;c.PF.efx=0;c.mrCineEvent('summon',0,m,'F');assert.equal(g.mrCine,before);
+ c.PF.efx=1;c.matchMedia=()=>({matches:true});c.mrCineEvent('summon',0,m,'F');assert.equal(g.mrCine,before);
+ c.matchMedia=()=>({matches:false});c.PAUSE=true;c.mrCineEvent('summon',0,m,'F');assert.equal(g.mrCine,before);
+ c.PAUSE=false;g.online=true;c.mrCineEvent('summon',0,m,'F');assert.equal(g.mrCine,before);
+ g.online=false;g.guide={};c.mrCineEvent('summon',0,m,'F');assert.equal(g.mrCine,before);
+});
+test('visual events connect to the actual damage, cast, summon, skill and defeat boundaries',()=>{
+ assert.ok(html.includes('function hit(t,n){mrCineDelta(t,n,"damage");vib(35)'));
+ assert.ok(html.includes('function heal(t,n){mrCineDelta(t,n,"heal")'));
+ assert.ok(html.includes('mrCineEvent("summon",i,p.f[p.f.length-1],C[id].e)'));
+ assert.ok(html.includes('mrCineEvent("fall",s,m,C[m.id].e);m.dead=1'));
+ assert.ok(html.includes("mrCineEvent('skill',i,m,c.e)"));
+ assert.ok(html.includes('mrCineEvent("spell",t?t.s:i,t?t.m:null,C[id].e)'));
+ assert.ok(html.includes('mrCineRender();mrPaintBattle();return r'));
+ assert.ok(html.includes('.mr-cinematics{display:none!important}'));
+});

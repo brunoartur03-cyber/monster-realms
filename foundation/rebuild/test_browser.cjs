@@ -132,12 +132,29 @@ async function run(name,engine,options,origin){
    attack(0,m,{s:1,m:t});render();
    const panel=document.getElementById('mrBattleCue'),visible=!!panel,actual=G.mrFeedback?.detail||'';
    const width=panel?.getBoundingClientRect().width||0,stageWidth=document.querySelector('.bd.map .sw').getBoundingClientRect().width;
-   PF.efx=0;render();const hidden=!document.getElementById('mrBattleCue');PF.efx=1;
-   init(true);const isolated=!document.getElementById('mrBattleCue');
-   scr='lobby';render();return {expected,actual,visible,fits:width<=stageWidth,hidden,isolated};
+   const layer=document.querySelector('.mr-cinematics'),attackFx=!!layer?.querySelector('[data-kind="attack"]'),damageFx=!!layer?.querySelector('[data-kind="damage"]'),
+    noninteractive=layer&&getComputedStyle(layer).pointerEvents==='none';
+   G.mrCine=[];heal({s:1,m:t},2);render();
+   const healFx=!!document.querySelector('.mr-cinematics [data-kind="heal"]');
+   G.mrCine=[];const p=G.p[0];p.hp=HPMAX-5;p.ess=8;p.hand.push('luz');cast(0,p.hand.length-1,{s:0,m:null});render();
+   const spellFx=!!document.querySelector('.mr-cinematics [data-kind="spell"]');
+   G.mrCine=[];p.ess=8;p.hand.push('fag');summon(0,p.hand.length-1,false);render();
+   const summonFx=!!document.querySelector('.mr-cinematics [data-kind="summon"]');
+   G.mrCine=[];t.def=true;t.hp=0;clean();render();
+   const fallFx=!!document.querySelector('.mr-cinematics [data-kind="fall"]');
+   PF.efx=0;render();const hidden=!document.getElementById('mrBattleCue')&&!document.querySelector('.mr-cinematics');PF.efx=1;
+   init(true);const isolated=!document.getElementById('mrBattleCue')&&!document.querySelector('.mr-cinematics')&&!G.mrCine;
+   scr='lobby';render();return {expected,actual,visible,fits:width<=stageWidth,hidden,isolated,attackFx,damageFx,noninteractive,healFx,spellFx,summonFx,fallFx};
   });
   assert.equal(feedback.visible,true);assert.ok(feedback.actual.includes('−'+feedback.expected+' HP'));
   assert.equal(feedback.fits,true);assert.equal(feedback.hidden,true);assert.equal(feedback.isolated,true);
+  for(const key of ['attackFx','damageFx','noninteractive','healFx','spellFx','summonFx','fallFx'])assert.equal(feedback[key],true,key);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const reduced=await page.evaluate(()=>{
+   init(false);G.toss=null;busy=false;G.tc=5;mrCineEvent('skill',0,null,'F');render();
+   const absent=!G.mrCine&&!document.querySelector('.mr-cinematics');scr='lobby';render();return absent;
+  });
+  assert.equal(reduced,true);await page.emulateMedia({reducedMotion:'no-preference'});
   // Real game engine: start the AI turn, reject a repeated request, then
   // restart before its initial delay completes. The replacement must not gain
   // energy, cards or an extra turn from the abandoned match.
