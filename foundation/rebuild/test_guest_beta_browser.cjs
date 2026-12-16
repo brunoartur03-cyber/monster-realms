@@ -21,12 +21,12 @@ async function main(){
    PF.tutd=1;PF.gq=1;PF.c=300;const id='cin';scr='shop';render();
    const bought=mr15Buy(id),duplicate=mr15Buy(id),coins=PF.c;
    PF.cx=PF.cx||{};PF.cx[CHR]=Array.from({length:4},(_,i)=>lvNeed(i+1,0)).reduce((a,b)=>a+b,0);
-   const tier=mr15Tier();
+   const tier=mr15Tier(),reward=mr15Reward(5);scr='lvl';metaAct('lclaim',5);const rewardGranted=!!PF.own[reward];
    G={p:[newPl(['cin']),newPl(['gla'])],t:0,tc:1,mrTower:true,mrDifficulty:'normal',over:false};scr='game';G.p[0].hand=['cin'];G.p[0].ess=8;G.p[0].max=8;
    const eligible=mr15Enabled();const base=mk(id).hp;SM=2;PF.efx=0;summon(0,0,false);const hp=G.p[0].f[0].mh;G.mrTower=false;const solo=mr15Enabled();scr='lobby';render();
-   return {ratios,bought,duplicate,coins,tier,eligible,hp,base,solo,adv:mult('F','I'),weak:mult('I','F')};
+   return {ratios,bought,duplicate,coins,tier,rewardGranted,eligible,hp,base,solo,adv:mult('F','I'),weak:mult('I','F')};
   });
-  assert.ok(progression.ratios.every(x=>x[0]===20&&x[1]===10));assert.equal(progression.bought,true);assert.equal(progression.duplicate,false);assert.equal(progression.coins,200);assert.equal(progression.tier,1);assert.equal(progression.eligible,true);assert.equal(progression.hp,progression.base+2);assert.equal(progression.solo,false);assert.equal(progression.adv,1.25);assert.equal(progression.weak,.8);
+  assert.ok(progression.ratios.every(x=>x[0]===20&&x[1]===10));assert.equal(progression.bought,true);assert.equal(progression.duplicate,false);assert.equal(progression.coins,200);assert.equal(progression.tier,1);assert.equal(progression.rewardGranted,true);assert.equal(progression.eligible,true);assert.equal(progression.hp,progression.base+2);assert.equal(progression.solo,false);assert.equal(progression.adv,1.15);assert.equal(progression.weak,1/1.15);
   const data=await page.evaluate(async()=>{
    PF.tutd=1;PF.gq=1;PF.gqa=0;PF.efx=1;SM=2;
    const guest=MRStorage.owner==='guest'&&!ACC.u&&!accWeb();

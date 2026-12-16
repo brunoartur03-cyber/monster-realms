@@ -6,6 +6,14 @@ function patchProgression(html){
  // resource curve, and spell suite. Existing custom cards remain accessible.
  once('const RAREIDS=Object.keys(C)',`
 const MR15_LEGACY=Object.fromEntries(Object.entries(DPRE).map(([e,d])=>[e,{...d}]));
+Object.assign(C,{
+ mr15a:{n:'Vigia das Ruínas',t:'m',e:'N',c:1,a:1,g:0,h:3,md:'gol',ic:'🛡️',x:'Ao invocar: compre 1 carta.',sr:1},
+ mr15b:{n:'Mensageiro Astral',t:'m',e:'N',c:2,a:2,g:0,h:4,md:'pas',ic:'✨',x:'Ao invocar: cure 2 de vida do Guardião.',sh:2},
+ mr15c:{n:'Sentinela Rúnica',t:'m',e:'N',c:3,a:3,g:1,h:5,md:'cin',ic:'🔮',x:'Ao invocar: 1 de dano ao inimigo mais fraco ou ao Guardião.',sd:1},
+ mr15d:{n:'Titã da Fronteira',t:'m',e:'N',c:4,a:4,g:1,h:6,md:'gla',ic:'🪨',x:'Ao ser destruído: compre 1 carta.',dr:1},
+ mr15e:{n:'Arauto do Crepúsculo',t:'m',e:'N',c:5,a:5,g:1,h:7,md:'umb',ic:'🌙',x:'Ao invocar: 1 de dano a todos os monstros inimigos.',sa:1},
+ mr15f:{n:'Dragão do Horizonte',t:'m',e:'N',c:6,a:6,g:2,h:8,md:'vol',ic:'🐉',x:'Ao atacar: 1 de dano aos outros monstros inimigos.',aa:1}
+});
 const RAREIDS=Object.keys(C).filter(k=>!Object.values(MR15_LEGACY).some(o=>o[k]));
 const MR15_ROLES=[
  [0,1,0,2,null,0,'Sem habilidade adicional.'],
@@ -35,7 +43,11 @@ const MR15_RARE_END=Object.keys(C)`);
  // Keep old deck-editor availability and the original rare-card catalog.
  once('const MR15_RARE_END=Object.keys(C).filter(k=>!Object.values(DPRE).some(o=>o[k]));','');
  once('DNK.some(e=>DPRE[e][k])','DNK.some(e=>DPRE[e][k]||MR15_LEGACY[e][k])');
- once("const mult=(a,d)=>{if(a==='N'||d==='N'||a===d)return 1;const w=(ADV[a]||[]).includes(d),l=(ADV[d]||[]).includes(a);return w?1.5:l?.75:1};","const mult=(a,d)=>{a=ELEM(a);d=ELEM(d);if(a==='N'||d==='N'||a===d)return 1;const w=(ADV[a]||[]).includes(d),l=(ADV[d]||[]).includes(a);return w?1.25:l?.8:1};");
+ once("const mult=(a,d)=>{if(a==='N'||d==='N'||a===d)return 1;const w=(ADV[a]||[]).includes(d),l=(ADV[d]||[]).includes(a);return w?1.5:l?.75:1};","const mult=(a,d)=>{a=ELEM(a);d=ELEM(d);if(a==='N'||d==='N'||a===d)return 1;const w=(ADV[a]||[]).includes(d),l=(ADV[d]||[]).includes(a);return w?1.15:l?1/1.15:1};");
+ html=html.replaceAll('Math.floor(atk(m)*mult(A.e,C[t.m.id].e))','Math.round(atk(m)*mult(A.e,C[t.m.id].e))');
+ html=html.replaceAll('Math.floor(atk(t.m)*mult(B.e,A.e))','Math.round(atk(t.m)*mult(B.e,A.e))');
+ html=html.replaceAll('Math.floor(atk(m)*mult(A.e,B.e))','Math.round(atk(m)*mult(A.e,B.e))');
+ html=html.replaceAll('Math.floor(atk(t)*mult(C[t.id].e,C[m.id].e))','Math.round(atk(t)*mult(C[t.id].e,C[m.id].e))');
  // Use the same curve for both sides, giving specialist creatures some room for abilities.
  once('const c=C[id];return mrBalanceEnabled(G)?(MR_BALANCE_V11[id]?.[key]??c[key]):c[key]',`const c=C[id];return c.t==='m'&&(scr!=='game'||!G?.guide)?mr15Stats(c,id)[key]??c[key]:c[key]`);
  once('const c=C[id],adjust=mrBalanceEnabled(G)&&MR_BALANCE_V11[id];\n return adjust?{...c,...adjust}:c',`const c=C[id];return c.t==='m'&&(scr!=='game'||!G?.guide)?{...c,...mr15Stats(c,id)}:c`);

@@ -98,7 +98,7 @@ async function simulation(options){
    const movable=G.tc>=(m.bt||0)+2&&m.pmv!==G.tc;
    if(m.def&&!movable)continue;
    const choices=e.f.map(t=>{
-    const d=Math.max(1,Math.floor(atk(m)*mult(C[m.id].e,C[t.id].e))-guard(t));
+    const d=Math.max(1,Math.round(atk(m)*mult(C[m.id].e,C[t.id].e))-guard(t));
     const cd=mrAiCounterDamage(m,t,d>=t.hp);
     return {t:{s:1-i,m:t},s:mrHardAttackScore(m,t,d,cd,e)};
    });
@@ -144,9 +144,11 @@ async function simulation(options){
  try{
   const keys=[...KEYS];
   for(let i=0;i<keys.length;i++)for(let j=i;j<keys.length;j++)for(let k=0;k<options.seeds;k++){
-   const seed=10000+i*1000+j*30+k;
+   const seed=(Math.imul(k+1,2654435761)>>>0);
    await runMatch(keys[i],keys[j],seed,0,'normal','mirror');
    await runMatch(keys[j],keys[i],seed,1,'normal','mirror');
+   await runMatch(keys[i],keys[j],seed,1,'normal','mirror');
+   await runMatch(keys[j],keys[i],seed,0,'normal','mirror');
   }
   return {rows,cards,guardians:Object.fromEntries(keys.map(k=>[k,CHS[k].n]))};
  }finally{
