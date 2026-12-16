@@ -15,7 +15,7 @@ function createServer(dir=dist){
   res.setHeader('Cache-Control','no-cache');
   if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405,{Allow:'GET, HEAD'});return res.end()}
   let p;try{p=new URL(req.url,'http://localhost').pathname}catch(e){res.writeHead(400);return res.end()}
-  if(p==='/healthz'){res.writeHead(200,{'content-type':'application/json'});return res.end(req.method==='HEAD'?undefined:JSON.stringify({status:'ok',version:'battle-experience-13',mode:'guest',cloud:false}))}
+  if(p==='/healthz'){res.writeHead(200,{'content-type':'application/json'});return res.end(req.method==='HEAD'?undefined:JSON.stringify({status:'ok',version:'tower-balance-14',mode:'guest',cloud:false}))}
   const name=allowed.get(p);if(!name){res.writeHead(404);return res.end('Não encontrado')}
   const accept=req.headers['accept-encoding']||'';
   const gz=name==='index.html'&&/\bgzip\b/i.test(accept)&&fs.existsSync(path.join(dir,'index.html.gz'));

@@ -1,0 +1,637 @@
+{
+  "comparison": [
+    {
+      "mode": "legacy",
+      "matches": 528,
+      "firstRate": 55.303030303030305,
+      "deckRates": [
+        {
+          "id": "m",
+          "name": "Kael Noxar",
+          "games": 88,
+          "rate": 51.13636363636363
+        },
+        {
+          "id": "o",
+          "name": "Morgus",
+          "games": 88,
+          "rate": 50
+        },
+        {
+          "id": "f",
+          "name": "Pyrra Ashveil",
+          "games": 88,
+          "rate": 77.27272727272727
+        },
+        {
+          "id": "i",
+          "name": "Korin",
+          "games": 88,
+          "rate": 56.81818181818182
+        },
+        {
+          "id": "h",
+          "name": "Luminar",
+          "games": 88,
+          "rate": 61.36363636363637
+        },
+        {
+          "id": "v",
+          "name": "Nyssa Vênia",
+          "games": 88,
+          "rate": 46.59090909090909
+        },
+        {
+          "id": "b",
+          "name": "Lorin Casulo",
+          "games": 88,
+          "rate": 43.18181818181818
+        },
+        {
+          "id": "w",
+          "name": "Yuno Maré",
+          "games": 88,
+          "rate": 54.54545454545455
+        },
+        {
+          "id": "r",
+          "name": "Dorvan Pedravigia",
+          "games": 88,
+          "rate": 63.63636363636363
+        },
+        {
+          "id": "z",
+          "name": "Ignia Brasa",
+          "games": 88,
+          "rate": 31.818181818181817
+        },
+        {
+          "id": "l",
+          "name": "Ryka Trovane",
+          "games": 88,
+          "rate": 63.63636363636363
+        }
+      ]
+    },
+    {
+      "mode": "fair",
+      "matches": 528,
+      "firstRate": 56.628787878787875,
+      "deckRates": [
+        {
+          "id": "m",
+          "name": "Kael Noxar",
+          "games": 88,
+          "rate": 71.5909090909091
+        },
+        {
+          "id": "o",
+          "name": "Morgus",
+          "games": 88,
+          "rate": 46.59090909090909
+        },
+        {
+          "id": "f",
+          "name": "Pyrra Ashveil",
+          "games": 88,
+          "rate": 60.22727272727273
+        },
+        {
+          "id": "i",
+          "name": "Korin",
+          "games": 88,
+          "rate": 47.72727272727273
+        },
+        {
+          "id": "h",
+          "name": "Luminar",
+          "games": 88,
+          "rate": 44.31818181818182
+        },
+        {
+          "id": "v",
+          "name": "Nyssa Vênia",
+          "games": 88,
+          "rate": 44.31818181818182
+        },
+        {
+          "id": "b",
+          "name": "Lorin Casulo",
+          "games": 88,
+          "rate": 40.90909090909091
+        },
+        {
+          "id": "w",
+          "name": "Yuno Maré",
+          "games": 88,
+          "rate": 64.77272727272727
+        },
+        {
+          "id": "r",
+          "name": "Dorvan Pedravigia",
+          "games": 88,
+          "rate": 75
+        },
+        {
+          "id": "z",
+          "name": "Ignia Brasa",
+          "games": 88,
+          "rate": 40.90909090909091
+        },
+        {
+          "id": "l",
+          "name": "Ryka Trovane",
+          "games": 88,
+          "rate": 63.63636363636363
+        }
+      ]
+    }
+  ],
+  "seeds": 4,
+  "matrix": {
+    "m / m": {
+      "games": 8,
+      "wins": 4
+    },
+    "m / o": {
+      "games": 4,
+      "wins": 4
+    },
+    "o / m": {
+      "games": 4,
+      "wins": 0
+    },
+    "m / f": {
+      "games": 4,
+      "wins": 3
+    },
+    "f / m": {
+      "games": 4,
+      "wins": 1
+    },
+    "m / i": {
+      "games": 4,
+      "wins": 3
+    },
+    "i / m": {
+      "games": 4,
+      "wins": 0
+    },
+    "m / h": {
+      "games": 4,
+      "wins": 3
+    },
+    "h / m": {
+      "games": 4,
+      "wins": 0
+    },
+    "m / v": {
+      "games": 4,
+      "wins": 3
+    },
+    "v / m": {
+      "games": 4,
+      "wins": 0
+    },
+    "m / b": {
+      "games": 4,
+      "wins": 4
+    },
+    "b / m": {
+      "games": 4,
+      "wins": 0
+    },
+    "m / w": {
+      "games": 4,
+      "wins": 3
+    },
+    "w / m": {
+      "games": 4,
+      "wins": 3
+    },
+    "m / r": {
+      "games": 4,
+      "wins": 1
+    },
+    "r / m": {
+      "games": 4,
+      "wins": 2
+    },
+    "m / z": {
+      "games": 4,
+      "wins": 3
+    },
+    "z / m": {
+      "games": 4,
+      "wins": 2
+    },
+    "m / l": {
+      "games": 4,
+      "wins": 0
+    },
+    "l / m": {
+      "games": 4,
+      "wins": 4
+    },
+    "o / o": {
+      "games": 8,
+      "wins": 1
+    },
+    "o / f": {
+      "games": 4,
+      "wins": 1
+    },
+    "f / o": {
+      "games": 4,
+      "wins": 0
+    },
+    "o / i": {
+      "games": 4,
+      "wins": 2
+    },
+    "i / o": {
+      "games": 4,
+      "wins": 2
+    },
+    "o / h": {
+      "games": 4,
+      "wins": 4
+    },
+    "h / o": {
+      "games": 4,
+      "wins": 0
+    },
+    "o / v": {
+      "games": 4,
+      "wins": 1
+    },
+    "v / o": {
+      "games": 4,
+      "wins": 2
+    },
+    "o / b": {
+      "games": 4,
+      "wins": 0
+    },
+    "b / o": {
+      "games": 4,
+      "wins": 1
+    },
+    "o / w": {
+      "games": 4,
+      "wins": 1
+    },
+    "w / o": {
+      "games": 4,
+      "wins": 3
+    },
+    "o / r": {
+      "games": 4,
+      "wins": 1
+    },
+    "r / o": {
+      "games": 4,
+      "wins": 3
+    },
+    "o / z": {
+      "games": 4,
+      "wins": 2
+    },
+    "z / o": {
+      "games": 4,
+      "wins": 1
+    },
+    "o / l": {
+      "games": 4,
+      "wins": 1
+    },
+    "l / o": {
+      "games": 4,
+      "wins": 4
+    },
+    "f / f": {
+      "games": 8,
+      "wins": 1
+    },
+    "f / i": {
+      "games": 4,
+      "wins": 2
+    },
+    "i / f": {
+      "games": 4,
+      "wins": 0
+    },
+    "f / h": {
+      "games": 4,
+      "wins": 2
+    },
+    "h / f": {
+      "games": 4,
+      "wins": 3
+    },
+    "f / v": {
+      "games": 4,
+      "wins": 2
+    },
+    "v / f": {
+      "games": 4,
+      "wins": 0
+    },
+    "f / b": {
+      "games": 4,
+      "wins": 3
+    },
+    "b / f": {
+      "games": 4,
+      "wins": 0
+    },
+    "f / w": {
+      "games": 4,
+      "wins": 3
+    },
+    "w / f": {
+      "games": 4,
+      "wins": 3
+    },
+    "f / r": {
+      "games": 4,
+      "wins": 1
+    },
+    "r / f": {
+      "games": 4,
+      "wins": 1
+    },
+    "f / z": {
+      "games": 4,
+      "wins": 3
+    },
+    "z / f": {
+      "games": 4,
+      "wins": 0
+    },
+    "f / l": {
+      "games": 4,
+      "wins": 2
+    },
+    "l / f": {
+      "games": 4,
+      "wins": 3
+    },
+    "i / i": {
+      "games": 8,
+      "wins": 0
+    },
+    "i / h": {
+      "games": 4,
+      "wins": 3
+    },
+    "h / i": {
+      "games": 4,
+      "wins": 0
+    },
+    "i / v": {
+      "games": 4,
+      "wins": 2
+    },
+    "v / i": {
+      "games": 4,
+      "wins": 2
+    },
+    "i / b": {
+      "games": 4,
+      "wins": 3
+    },
+    "b / i": {
+      "games": 4,
+      "wins": 2
+    },
+    "i / w": {
+      "games": 4,
+      "wins": 2
+    },
+    "w / i": {
+      "games": 4,
+      "wins": 3
+    },
+    "i / r": {
+      "games": 4,
+      "wins": 2
+    },
+    "r / i": {
+      "games": 4,
+      "wins": 3
+    },
+    "i / z": {
+      "games": 4,
+      "wins": 0
+    },
+    "z / i": {
+      "games": 4,
+      "wins": 3
+    },
+    "i / l": {
+      "games": 4,
+      "wins": 1
+    },
+    "l / i": {
+      "games": 4,
+      "wins": 1
+    },
+    "h / h": {
+      "games": 8,
+      "wins": 2
+    },
+    "h / v": {
+      "games": 4,
+      "wins": 4
+    },
+    "v / h": {
+      "games": 4,
+      "wins": 3
+    },
+    "h / b": {
+      "games": 4,
+      "wins": 1
+    },
+    "b / h": {
+      "games": 4,
+      "wins": 0
+    },
+    "h / w": {
+      "games": 4,
+      "wins": 0
+    },
+    "w / h": {
+      "games": 4,
+      "wins": 4
+    },
+    "h / r": {
+      "games": 4,
+      "wins": 1
+    },
+    "r / h": {
+      "games": 4,
+      "wins": 3
+    },
+    "h / z": {
+      "games": 4,
+      "wins": 4
+    },
+    "z / h": {
+      "games": 4,
+      "wins": 0
+    },
+    "h / l": {
+      "games": 4,
+      "wins": 2
+    },
+    "l / h": {
+      "games": 4,
+      "wins": 2
+    },
+    "v / v": {
+      "games": 8,
+      "wins": 5
+    },
+    "v / b": {
+      "games": 4,
+      "wins": 2
+    },
+    "b / v": {
+      "games": 4,
+      "wins": 0
+    },
+    "v / w": {
+      "games": 4,
+      "wins": 2
+    },
+    "w / v": {
+      "games": 4,
+      "wins": 0
+    },
+    "v / r": {
+      "games": 4,
+      "wins": 0
+    },
+    "r / v": {
+      "games": 4,
+      "wins": 3
+    },
+    "v / z": {
+      "games": 4,
+      "wins": 2
+    },
+    "z / v": {
+      "games": 4,
+      "wins": 3
+    },
+    "v / l": {
+      "games": 4,
+      "wins": 0
+    },
+    "l / v": {
+      "games": 4,
+      "wins": 4
+    },
+    "b / b": {
+      "games": 8,
+      "wins": 4
+    },
+    "b / w": {
+      "games": 4,
+      "wins": 3
+    },
+    "w / b": {
+      "games": 4,
+      "wins": 0
+    },
+    "b / r": {
+      "games": 4,
+      "wins": 0
+    },
+    "r / b": {
+      "games": 4,
+      "wins": 4
+    },
+    "b / z": {
+      "games": 4,
+      "wins": 0
+    },
+    "z / b": {
+      "games": 4,
+      "wins": 2
+    },
+    "b / l": {
+      "games": 4,
+      "wins": 2
+    },
+    "l / b": {
+      "games": 4,
+      "wins": 1
+    },
+    "w / w": {
+      "games": 8,
+      "wins": 4
+    },
+    "w / r": {
+      "games": 4,
+      "wins": 4
+    },
+    "r / w": {
+      "games": 4,
+      "wins": 3
+    },
+    "w / z": {
+      "games": 4,
+      "wins": 4
+    },
+    "z / w": {
+      "games": 4,
+      "wins": 0
+    },
+    "w / l": {
+      "games": 4,
+      "wins": 2
+    },
+    "l / w": {
+      "games": 4,
+      "wins": 0
+    },
+    "r / r": {
+      "games": 8,
+      "wins": 4
+    },
+    "r / z": {
+      "games": 4,
+      "wins": 4
+    },
+    "z / r": {
+      "games": 4,
+      "wins": 0
+    },
+    "r / l": {
+      "games": 4,
+      "wins": 3
+    },
+    "l / r": {
+      "games": 4,
+      "wins": 1
+    },
+    "z / z": {
+      "games": 8,
+      "wins": 4
+    },
+    "z / l": {
+      "games": 4,
+      "wins": 1
+    },
+    "l / z": {
+      "games": 4,
+      "wins": 2
+    },
+    "l / l": {
+      "games": 8,
+      "wins": 5
+    }
+  }
+}
