@@ -1,7 +1,7 @@
 name: Foundation rebuild checks
 on:
   push:
-    branches: [foundation-independent, foundation-browser-validation, core-stability-progression, battle-engine-2, battle-integrity-3, battle-feedback-7, battle-cinematic-8, arena-evolution-9, battle-playtest-10, balance-engine-11]
+    branches: [foundation-independent, foundation-browser-validation, core-stability-progression, battle-engine-2, battle-integrity-3, battle-feedback-7, battle-cinematic-8, arena-evolution-9, battle-playtest-10, balance-engine-11, performance-engine-12]
     paths:
       - 'foundation/rebuild/**'
       - 'index.html'
@@ -34,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Browser adapter tests (Node)
-        run: node --test foundation/rebuild/test_build.cjs foundation/rebuild/test_battle.cjs
+        run: node --test foundation/rebuild/test_build.cjs foundation/rebuild/test_battle.cjs foundation/rebuild/test_performance.cjs
       - name: Apply clean schema to disposable PostgreSQL
         run: |
           psql -v ON_ERROR_STOP=1 -f foundation/rebuild/ci_auth_mock.sql
@@ -58,6 +58,9 @@ jobs:
           "$RUNNER_TEMP/mr-browser/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
       - name: Test actual generated game in browser
         run: NODE_PATH="$RUNNER_TEMP/mr-browser/node_modules" node foundation/rebuild/test_browser.cjs ${{ matrix.engine }}
+      - name: Performance lifecycle checks (desktop and mobile)
+        if: matrix.engine == 'chromium'
+        run: NODE_PATH="$RUNNER_TEMP/mr-browser/node_modules" node foundation/rebuild/test_performance_browser.cjs
       - name: Balance benchmark (baseline and candidate, 770 matches each)
         if: matrix.engine == 'chromium'
         run: NODE_PATH="$RUNNER_TEMP/mr-browser/node_modules" node foundation/rebuild/balance_sim.cjs

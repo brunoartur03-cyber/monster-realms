@@ -212,7 +212,7 @@ test('arena palettes preserve selected themes and equipped skin variants',()=>{
  c.PF.rsk.campo=999;assert.equal(c.mrArenaSkin(),null);
 });
 test('arena motion, particle budget and lighting are adaptive and bounded',()=>{
- const h=harness(),c=h.ctx,g=c.G;g.mrDifficulty='normal';c.PF={gq:2,efx:1};
+ const h=harness(),c=h.ctx,g=c.G;g.mrDifficulty='normal';c.PF={gq:2,efx:1};c.mrPerfQuality=()=>c.PF.gq;
  assert.equal(c.mrArenaMotion(g),true);
  assert.equal(c.mrArenaDensity({gq:0},1200),0);
  assert.equal(c.mrArenaDensity({gq:1},1200),.45);
