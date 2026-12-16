@@ -67,6 +67,7 @@ async function simulation(options){
   if(['cha','sob','alb'].includes(id))return own.hand.length<=5&&own.deck.length>=2?{s:own.hand.length<=2?6:2.5,t:null}:null;
   return null;
  }
+ function visibleForPulse(e){return e.hp<=2||e.f.some(m=>!m.veil&&m.hp<=2)}
  function policy(i){
   const p=G.p[i],e=G.p[1-i],k=i?OPP:CHR;
   for(let actions=0;actions<14&&!G.over;actions++){
@@ -87,12 +88,7 @@ async function simulation(options){
   }
   if(!G.over&&AU[i][0]<2){
    const vis=e.f.filter(m=>!m.veil),enemyThreat=vis.reduce((n,m)=>Math.max(n,atk(m)),0);
-   const useful=({
-    m:p.hp>4&&enemyThreat>=3,o:vis.some(m=>m.hp<=3)||e.hp<=2,f:e.f.length>=2||e.f.some(m=>m.hp<=2),
-    i:e.f.length>=2,h:!!p.f.length&&!!vis.length,v:p.hp<=HPMAX-3&&!!vis.length,
-    b:vis.length>=2&&p.deck.length>=1,w:!!vis.length||e.hp<=2,r:vis.length>=2||vis.some(m=>m.hp<=2),
-    z:p.hp>2&&(e.hp<=4||p.hp>=12),l:!!vis.length||e.hp<=1
-   })[k];
+   const useful=visibleForPulse(e);
    if(useful){useAbX(i);invariant()}
   }
   const order=[...p.f].sort((a,b)=>atk(b)-atk(a));
@@ -172,11 +168,11 @@ async function main(){
  const page=await browser.newPage();await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
  await page.goto(origin);await page.waitForFunction(()=>typeof mrBalanceEnabled==='function'&&typeof KEYS!=='undefined');
  const seeds=Number(process.env.MR_SEEDS||4);assert.ok(Number.isInteger(seeds)&&seeds>=1&&seeds<=50);
- const results=[];for(const tower of ['legacy','fair'])results.push(await page.evaluate(simulation,{seeds,tower}));const result=results[1];
+ const results=[await page.evaluate(simulation,{seeds,tower:'fair'})];const result=results[0];
  const matrix={};for(const r of result.rows){const key=r.a+' / '+r.b;const v=matrix[key]||(matrix[key]={games:0,wins:0});v.games++;v.wins+=Number(r.winner===0)}
  const decks=Object.entries(result.guardians).map(([id,name])=>{const games=result.rows.filter(r=>r.a===id||r.b===id);return {id,name,games:games.length,wins:games.filter(r=>(r.winner===0?r.a:r.b)===id).length}}).map(x=>({...x,rate:Math.round(1000*x.wins/x.games)/10}));
  const first=result.rows.filter(r=>r.winner===r.starter).length;
- const comparison=results.map((r,i)=>({mode:i?'fair':'legacy',matches:r.rows.length,firstRate:100*r.rows.filter(x=>x.winner===x.starter).length/r.rows.length,deckRates:Object.entries(r.guardians).map(([id,name])=>{const games=r.rows.filter(x=>x.a!==x.b&&(x.a===id||x.b===id));return {id,name,games:games.length,rate:100*games.filter(x=>(x.winner===0?x.a:x.b)===id).length/games.length}})}));
+ const comparison=results.map((r,i)=>({mode:'fair',matches:r.rows.length,firstRate:100*r.rows.filter(x=>x.winner===x.starter).length/r.rows.length,deckRates:Object.entries(r.guardians).map(([id,name])=>{const games=r.rows.filter(x=>x.a!==x.b&&(x.a===id||x.b===id));return {id,name,games:games.length,rate:100*games.filter(x=>(x.winner===0?x.a:x.b)===id).length/games.length}})}));
  console.log('ROUND_ROBIN '+JSON.stringify({comparison,seeds,matrix}));
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
 }

@@ -14,4 +14,4 @@ jobs:
       - run: npm install --prefix "$RUNNER_TEMP/mr-browser" --no-save --no-package-lock playwright@1.51.1
       - run: '"$RUNNER_TEMP/mr-browser/node_modules/.bin/playwright" install --with-deps chromium'
       - name: All decks and mirror matches
-        run: NODE_PATH="$RUNNER_TEMP/mr-browser/node_modules" MR_SEEDS=4 node foundation/rebuild/round_robin.cjs
+        run: NODE_PATH="$RUNNER_TEMP/mr-browser/node_modules" MR_SEEDS=8 node foundation/rebuild/round_robin.cjs
