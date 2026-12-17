@@ -18,6 +18,7 @@ async function main(){
   assert.equal(await page.locator('#intro').count(),0);const transfer=initial.reduce((s,r)=>s+r.size,0);
   assert.ok(transfer<5_000_000,'initial transfer '+transfer);
   console.log('VISUAL161 FIRST LOAD '+JSON.stringify({transfer,requests:initial.length,document:initial.find(r=>r.url===origin+'/')?.size}));
+  await page.getByRole('button',{name:'Começar a testar'}).click({timeout:10000});
   await page.evaluate(()=>{PF.tutd=1;SM=2;scr='lobby';render()});
   assert.equal(await page.locator('[data-k="soc"]').count(),0);
   const online=page.locator('.lrank');if(await online.count())assert.equal(await online.isEnabled(),false);
@@ -27,6 +28,8 @@ async function main(){
   // Decode every new asset through the actual HTTP server, not only JSON headers.
   const art=await page.evaluate(async()=>{const ids=Object.keys(MR161_SPELL_ART);const results=await Promise.all(ids.map(async id=>{const img=new Image();img.src=mr14ArtURL(id);await img.decode();return [img.naturalWidth,img.naturalHeight]}));return {count:ids.length,min:Math.min(...results.flat())}});
   assert.equal(art.count,56);assert.ok(art.min>=300);
+  const fallback=await page.evaluate(()=>{const a=SPR.cin,b=SPV.cin;try{SPR.cin={u:'data:,',r:1,h:2.6};SPV.cin={f:{u:'data:,',r:1},b:{u:MR161_SPELL_ART.mr16fchm,r:1}};const found=mr161Sprite('cin','f'),g=buildSpr('cin');const finite=Number.isFinite(g.userData.H)&&Number.isFinite(g.userData.dh);mrPerfDispose([g]);delete TXV['cin|f'];return {fallback:found.u===SPV.cin.b.u,finite}}finally{SPR.cin=a;SPV.cin=b}});
+  assert.deepEqual(fallback,{fallback:true,finite:true});
   const shapes=await page.evaluate(()=>Object.keys(MR16_CATALOG.cards).filter(id=>C[id].t==='m').map(id=>{const g=buildX(id);let count=0;g.traverse(o=>{if(o.isMesh)count++});const kind=g.userData.mr161Model;mrPerfDispose([g]);return {id,kind,count}}));
   assert.equal(new Set(shapes.map(x=>x.kind)).size,16);assert.ok(shapes.every(x=>x.count>=10&&x.count<=100));
   await page.evaluate(()=>{PF.gq=1;PF.gqa=0;PF.efx=0;DEL='F';DK=loadDeck();init(false);G.toss=null;G.t=0;G.tc=5;busy=false;G.p[0].f=[mk('mr16fm0'),mk('mr16fm1')];G.p[1].f=[mk('mr16im0'),mk('mr16im1')];render()});

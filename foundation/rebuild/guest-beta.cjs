@@ -39,6 +39,7 @@ function accHtml(){return '<div class="mt-c"><div class="mt-i"><b>Modo convidado
  }
 `);
  once("if(back||ACC.u||(typeof G!=='undefined'&&G&&G.online))return;","if(seen()||back||ACC.u||(typeof G!=='undefined'&&G&&G.online))return;");
+ once("setTimeout(()=>{if(!ACC.u)show()},400)","setTimeout(()=>{if(!ACC.u&&!seen()&&typeof scr!=='undefined'&&scr!=='game')show()},400)");
  once('<title>Monster Realms — Foundation Rebuild</title>','<title>'+label+'</title>');
  once('</body>',`<script>(function(){
  const before=act;

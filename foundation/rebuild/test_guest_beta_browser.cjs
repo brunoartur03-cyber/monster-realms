@@ -16,6 +16,7 @@ async function main(){
   await context.route('**/*',r=>{const url=new URL(r.request().url());if(url.origin===origin)return r.continue();external.push(url.origin);return r.abort()});
   await page.goto(origin,{waitUntil:'load',timeout:60000});
   await page.waitForFunction(()=>typeof mrPerfHub!=='undefined'&&document.querySelector('#app')?.childElementCount,{},{timeout:45000});
+  await page.getByRole('button',{name:'Começar a testar'}).click({timeout:10000});
   const progression=await page.evaluate(()=>{
    const ratios=Object.values(DPRE).map(d=>Object.entries(d).reduce((a,[id,n])=>{a[C[id].t==='m'?0:1]+=n;return a},[0,0]));
    PF.tutd=1;PF.gq=1;PF.c=300;const id='cin';scr='shop';render();

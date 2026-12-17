@@ -15,6 +15,7 @@ async function main(){
    await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():(external.push(r.request().url()),r.abort()));
    await page.goto(origin,{waitUntil:'load',timeout:60000});
    await page.waitForFunction(()=>typeof MR16_CATALOG!=='undefined'&&typeof mr16Fields==='function'&&document.querySelector('#app')?.childElementCount);
+   await page.getByRole('button',{name:'Começar a testar'}).click({timeout:10000});
    const expected=await page.evaluate(()=>{
     PF.tutd=1;PF.efx=0;PF.gq=0;SM=2;DEL='F';DK=loadDeck();init(false);G.toss=null;G.t=0;G.tc=5;busy=false;
     G.p[0].hand=['mr16fchm','mr16fm0','mr16fward'];G.p[0].ess=8;G.p[0].max=8;

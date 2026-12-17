@@ -100,7 +100,7 @@ function patchVisual(html){
  const map={F:['fox','dragon'],I:['lynx','wyvern'],L:['falcon','griffin'],S:['panther','hydra'],H:['stag','lion'],G:['wolf','ent'],A:['serpent','leviathan'],T:['scarab','colossus']};
  once('function mr14ArtURL(id){',`const MR161_SPELL_ART=${JSON.stringify(spellArt)};
  const MR161_MODELS=${JSON.stringify(map)};
- const mr161Valid=d=>!!d?.u&&d.u!=='data:,'&&d.u!=='data:;'&&!d.u.startsWith('data:,');
+ const mr161Valid=d=>typeof d?.u==='string'&&d.u.length>6&&d.u!=='data:,'&&d.u!=='data:;'&&!d.u.startsWith('data:,');
  function mr161Sprite(id,view){const d=SPV[id]?.[view]||(view==='f'?SPR[id]:null);if(mr161Valid(d))return d;if(view==='f')return [SPR[id],SPV[id]?.f,SPV[id]?.b,SPV[id]?.a,SPV[id]?.k].find(mr161Valid)||null;return null}
  function mr14ArtURL(id){if(MR161_SPELL_ART[id])return MR161_SPELL_ART[id];`);
  once('const a=SPV[id]&&(SPV[id].b||SPV[id].a||SPV[id].k||SPV[id].f)||SPR[id];','const a=[SPV[id]?.b,SPV[id]?.a,SPV[id]?.k,SPV[id]?.f,SPR[id]].find(mr161Valid);');
@@ -108,8 +108,8 @@ function patchVisual(html){
  range('function vtex(id,v){','function buildSpr(id){',`function vtex(id,v){const k=id+'|'+v;if(TXV[k])return TXV[k];const d=mr161Sprite(id,v);if(!d)return null;const out={r:d.r||1,failed:false};out.t=new THREE.TextureLoader().load(d.u,undefined,undefined,()=>{out.failed=true});return TXV[k]=out}
  function pickT(u){const id=u.m.id,pp=u.lg>0?1-u.lg:0;let T=vtex(id,u.lg>0&&pp>=.12&&pp<=.8?'a':(u.s===0?'b':'f'));if(!T||T.failed||!T.t.image)T=vtex(id,'f');return T}
  `);
- once('const d=SPR[id]||SPV[id].f,c=C[id],g=new THREE.Group();','const d=mr161Sprite(id,"f"),c=C[id],g=new THREE.Group();');
- once('if(!TV||!TV.t.image){s.visible=false;return}s.visible=true;',`if(!TV||TV.failed||!TV.t.image){s.visible=false;if(TV?.failed&&!u.mr161Fallback){u.mr161Fallback=mr161Model(u.m.id);g.add(u.mr161Fallback)}return}s.visible=true;if(u.mr161Fallback){g.remove(u.mr161Fallback);mrPerfDispose([u.mr161Fallback]);u.mr161Fallback=null}`);
+ once('const d=SPR[id]||SPV[id].f,c=C[id],g=new THREE.Group();','const chosen=mr161Sprite(id,"f"),d={...chosen,h:chosen.h||SPR[id]?.h||SPV[id]?.f?.h||2.6,r:chosen.r||1},c=C[id],g=new THREE.Group();');
+ once('if(!TV||!TV.t.image){s.visible=false;return}s.visible=true;',`if(!TV||TV.failed||!TV.t.image){s.visible=false;if(TV?.failed&&!u.mr161Fallback){u.mr161Fallback=mr161Model(u.m.id);g.add(u.mr161Fallback)}if(u.mr161Fallback)u.mr161Fallback.userData.anim?.(t,Math.min(1,Math.max(0,u.lg)*3));return}s.visible=true;if(u.mr161Fallback){g.remove(u.mr161Fallback);mrPerfDispose([u.mr161Fallback]);u.mr161Fallback=null}`);
  range('function buildX(id){','function setGd(){',`${creatureModel.toString()}
  function mr161Model(id){const c=C[id],pair=MR161_MODELS[c.e]||MR161_MODELS.T,big=c.c>=4,kind=pair[big?1:0];return creatureModel(THREE,kind,c.e,big)}
  function buildX(id){const c=C[id];if(c.mr16&&c.t==='m')return mr161Model(id);if(mr161Sprite(id,'f'))return buildSpr(id);const g=buildHQ(c.md||id);if(g.children.length<=1){mrPerfDispose([g]);return mr161Model(id)}detail(g,c.md||id);g.userData.sc=c.sc||1;return g}
