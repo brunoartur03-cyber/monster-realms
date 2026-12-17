@@ -41,7 +41,7 @@ async function simulation(options){
   const hitScore=(m,d)=>Math.min(d,m.hp)*1.6+(d>=m.hp?7+atk(m)+(m.def?0:atk(m)):0);
   if(id==='mr16ward'){const x=best(target,t=>Math.min(1,t.m.mh-t.m.hp)*1.6+(visible.length&&t.m.gb<2?1:0));return x&&x.s>=2?x:null}
   if(id==='mr16spark'){const x=best(target,t=>hitScore(t.m,1)+(t.m.hp>1&&own.hand.length<=5?2:0));return x&&x.s>=2?x:null}
-  if(id==='mr16rally'){const s=own.f.slice().sort((a,b)=>(b.mh-b.hp)-(a.mh-a.hp)).slice(0,2).reduce((n,m)=>n+1.6+Math.min(1,m.mh-m.hp)*1.5,0);return own.f.length>=2?{s,t:null}:null}
+  if(id==='mr16rally'){const s=own.f.slice().sort((a,b)=>(b.mh-b.hp)-(a.mh-a.hp)).slice(0,2).reduce((n,m,i)=>n+(i===0?1.6:0)+Math.min(1,m.mh-m.hp)*1.5,0);return own.f.length>=2?{s,t:null}:null}
   const dmg={chm:2,rai:3,gel:2,pil:4,dre:2}[id];
   if(dmg){
    const cand=target.map(t=>({t,s:t.m?hitScore(t.m,dmg):(enemy.hp<=dmg?10000:dmg*1.2)}));
@@ -223,7 +223,7 @@ async function main(){
  const group=(rows,key)=>rows.reduce((o,r)=>((o[r[key]]??=[]).push(r),o),{});
  const customRates=Object.entries(group(custom,'profile')).map(([profile,rows])=>({profile,matches:rows.length,rate:100*rows.filter(r=>r.winner===r.customSide).length/rows.length}));
  const relations=Object.entries(group(result.rows,'relation')).map(([relation,rows])=>({relation,matches:rows.length,rate:100*rows.filter(r=>r.winner===0).length/rows.length}));
- console.log('ROUND_ROBIN '+JSON.stringify({relations,mode:process.env.MR_REFINEMENT==='0'?'15.0':process.env.MR_COLLECTION==='0'?'15.1':'16',comparison,seeds,matrix,customRates}));
+ console.log('ROUND_ROBIN '+JSON.stringify({relations,mode:process.env.MR_REFINEMENT==='0'?'15.0':process.env.MR_COLLECTION==='0'?'15.1':'16.1',comparison,seeds,matrix,customRates}));
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
 }
 main().catch(e=>{console.error(e);process.exitCode=1});

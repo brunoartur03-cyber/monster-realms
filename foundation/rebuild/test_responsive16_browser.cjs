@@ -63,9 +63,9 @@ async function main(){
      for(const el of Object.keys(MR16_CATALOG.free)){const id=MR16_CATALOG.free[el].chm;const [,b]=setup(id);cast(0,0,{s:1,m:b});result[el]=b.hp}
      let [a,b]=setup('mr16fward');cast(0,0,{s:0,m:a});result.ward=[a.hp,a.gb];
      [a,b]=setup('mr16fspark');cast(0,0,{s:1,m:b});result.spark=[b.hp,G.p[0].hand.length];
-     [a,b]=setup('mr16frally');cast(0,0,null);result.rally=[a.hp,a.ab];
+     [a,b]=setup('mr16frally');const ally=mk('mr16fm1');ally.hp=4;G.p[0].f.push(ally);cast(0,0,null);result.rally=[a.hp,a.ab,ally.hp,ally.ab||0];
      return result;
-    });assert.ok(Object.values(effects).slice(0,8).every(x=>x===3));assert.deepEqual(effects.ward,[4,1]);assert.deepEqual(effects.spark,[4,1]);assert.deepEqual(effects.rally,[4,1]);
+    });assert.ok(Object.values(effects).slice(0,8).every(x=>x===3));assert.deepEqual(effects.ward,[4,1]);assert.deepEqual(effects.spark,[4,1]);assert.deepEqual(effects.rally,[4,1,5,0]);
     // Buy through the actual shop UI; confirm funds, availability and persistence.
     await page.evaluate(()=>{scr='shop';PF.c=500;DEL='F';DK=loadDeck();render()});
     await page.getByLabel('Pesquisar cartas na loja').fill('Raposa das Brasas');

@@ -10,7 +10,7 @@ const CORE=[['chm','Projétil',1,'Cause 2 de dano a um monstro inimigo ou ao Gua
 const EXPANSION=[
  ['mr16ward','Proteção',2,'Escolha um monstro aliado: cure 1 de vida e conceda +1 de Guarda até o início do seu próximo turno.',100],
  ['mr16spark','Investida',2,'Cause 1 de dano a um monstro inimigo. Se ele sobreviver e restarem até 4 cartas na sua mão, compre 1 carta.',100],
- ['mr16rally','Convergência',4,'Até dois monstros aliados mais feridos recebem +1 de Ataque e recuperam 1 de vida.',140]
+ ['mr16rally','Convergência',3,'Cure 1 de vida de até dois monstros aliados mais feridos. Apenas o primeiro recebe +1 de Ataque.',140]
 ];
 function makeCatalog(){
  const cards={},paid=[],free={};
@@ -72,11 +72,11 @@ function patchCollection(html){
  const start=html.indexOf("if(id==='chm')hit(t,2);"),end=html.indexOf('clean()}\nfunction attack',start);
  if(start<0||end<0)throw Error('Spell rule block missing');
  const effects=html.slice(start,end).replace(/\bid\b/g,'kind');
- html=html.slice(0,start)+"const kind=mr16Spell(id);if(kind==='mr16ward'){heal(t,1);t.m.gb+=1}else if(kind==='mr16spark'){hit(t,1);if(t.m.hp>0&&p.hand.length<=4)draw(p,1)}else if(kind==='mr16rally'){p.f.slice().sort((a,b)=>(b.mh-b.hp)-(a.mh-a.hp)||atk(b)-atk(a)).slice(0,2).forEach(m=>{m.ab=(m.ab||0)+1;heal({s:i,m},1)})}else "+effects+html.slice(end);
+ html=html.slice(0,start)+"const kind=mr16Spell(id);if(kind==='mr16ward'){heal(t,1);t.m.gb+=1}else if(kind==='mr16spark'){hit(t,1);if(t.m.hp>0&&p.hand.length<=4)draw(p,1)}else if(kind==='mr16rally'){p.f.slice().sort((a,b)=>(b.mh-b.hp)-(a.mh-a.hp)||atk(b)-atk(a)).slice(0,2).forEach((m,j)=>{if(j===0)m.ab=(m.ab||0)+1;heal({s:i,m},1)})}else "+effects+html.slice(end);
  once('function aiSpell(id){const p=G.p[1],e=G.p[0];',`function aiSpell(id){id=mr16Spell(id);const p=G.p[1],e=G.p[0];
  if(id==='mr16ward'){const m=p.f.slice().sort((a,b)=>(b.mh-b.hp)-(a.mh-a.hp))[0];return m&&e.f.length&&m.gb<3?{s:3+Math.min(1,m.mh-m.hp),t:{s:1,m}}:false}
  if(id==='mr16spark'){const m=e.f.filter(x=>!x.veil).sort((a,b)=>a.hp-b.hp)[0];return m&&(m.hp===1||p.hand.length<=5)?{s:m.hp===1?8:2.5,t:{s:0,m}}:false}
- if(id==='mr16rally')return p.f.length>=2?{s:Math.min(2,p.f.length)*2}:false;`);
+ if(id==='mr16rally')return p.f.length>=2?{s:2+p.f.filter(m=>m.hp<m.mh).slice(0,2).length}:false;`);
  for(const marker of ['function mrHardSpell(id,base,p,e){','function mrBalanceHardSpell(id,base,p,e){','function mr13Spell(id,base,p,e,g){','function mrStyleScore(style,card,id,own,enemy){']){
   // Style scoring needs the original card object but recognizes the effect.
   once(marker,marker+'id=mr16Spell(id);');

@@ -1,4 +1,4 @@
-name: Guest beta 16 checks
+name: Guest beta 16.1 checks
 on:
   push:
     branches: [progression-15, beta-preview-12]
@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Unit and isolation tests
-        run: node --test foundation/rebuild/test_build.cjs foundation/rebuild/test_battle.cjs foundation/rebuild/test_performance.cjs foundation/rebuild/test_guest_beta.cjs foundation/rebuild/test_experience.cjs foundation/rebuild/test_polish14.cjs foundation/rebuild/test_refinement151.cjs foundation/rebuild/test_collection16.cjs
+        run: node --test foundation/rebuild/test_build.cjs foundation/rebuild/test_battle.cjs foundation/rebuild/test_performance.cjs foundation/rebuild/test_guest_beta.cjs foundation/rebuild/test_experience.cjs foundation/rebuild/test_polish14.cjs foundation/rebuild/test_refinement151.cjs foundation/rebuild/test_collection16.cjs foundation/rebuild/test_visual161.cjs
       - name: Install Chromium
         run: |
           npm install --prefix "$RUNNER_TEMP/mr-browser" --no-save --no-package-lock playwright@1.51.1
@@ -24,3 +24,6 @@ jobs:
 
       - name: Responsive layout, live card details and collection store
         run: NODE_PATH="$RUNNER_TEMP/mr-browser/node_modules" node foundation/rebuild/test_responsive16_browser.cjs
+
+      - name: Optimized transfer, original spell art, live 3D models and cleanup
+        run: NODE_PATH="$RUNNER_TEMP/mr-browser/node_modules" node foundation/rebuild/test_visual161_browser.cjs
