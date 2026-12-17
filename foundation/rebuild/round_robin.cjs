@@ -98,7 +98,7 @@ async function simulation(options){
    const movable=G.tc>=(m.bt||0)+2&&m.pmv!==G.tc;
    if(m.def&&!movable)continue;
    const choices=e.f.map(t=>{
-    const d=Math.max(1,Math.round(atk(m)*mult(C[m.id].e,C[t.id].e))-guard(t));
+    const d=typeof mr151CombatDamage==='function'?mr151CombatDamage(m,t):Math.max(1,Math.round(atk(m)*mult(C[m.id].e,C[t.id].e))-guard(t));
     const cd=mrAiCounterDamage(m,t,d>=t.hp);
     return {t:{s:1-i,m:t},s:mrHardAttackScore(m,t,d,cd,e)};
    });
@@ -116,10 +116,29 @@ async function simulation(options){
    const t=tracked[side][id];if(t&&t.played){c.gamesPlayed++;if(side===winner)c.winsPlayed++;c.played+=t.played;c.attacks+=t.attacks}
   }
  }
- async function runMatch(a,b,seed,starter,difficulty,kind){
+ async function runMatch(a,b,seed,starter,difficulty,kind,profile='starter',customSide=-1){
   seedRandom(seed);CHR=a;OPP=b;DEL=CHS[a].el;OEL=CHS[b].el;
   const decks=[deck(a),deck(b)];
-  check(decks.every(d=>d.length===30&&d.every(id=>C[id])), 'bad deck');
+  if(customSide>=0){
+   const d=decks[customSide],mons=d.filter(id=>C[id].t==='m'),spells=d.filter(id=>C[id].t==='s');
+   const replace=(list,from,to)=>{const index=list.indexOf(from);if(index<0)throw Error('Missing fixture card '+from);list[index]=to};
+   if(profile==='spell-heavy'){
+    mons.splice(mons.findIndex(id=>C[id].c===6),1);mons.splice(mons.findIndex(id=>C[id].c===5),1);
+    spells.push('gel','jus');
+   }else if(profile==='monster-heavy'){
+    spells.splice(spells.indexOf('luz'),1);spells.splice(spells.indexOf('cha'),1);
+    mons.push(mons.find(id=>C[id].c===5),mons.find(id=>C[id].c===6));
+   }else if(profile==='control'){
+    replace(spells,'chm','gel');replace(spells,'rai','nev');replace(spells,'chm','jus');
+   }else if(profile==='rare'){
+    for(const id of ['mr15a','mr15b','mr15c','mr15d','mr15e','mr15f']){
+     const source=mons.find(m=>!m.startsWith('mr15')&&C[m].c===C[id].c);
+     replace(mons,source,id);
+    }
+   }
+   decks[customSide]=[...mons,...spells];
+  }
+  check(decks.every(d=>d.length===30&&d.every(id=>C[id]&&d.filter(x=>x===id).length<=3)), 'bad deck');
   tracked=[{},{}];AU=[[0,0],[0,0]];scr='game';sel=pend=PS=null;busy=false;
   G={p:[newPl(decks[0]),newPl(decks[1])],t:starter,tc:0,over:false,dif:options.tower==='legacy'?difOf(4,3):null,log:'',mrDifficulty:difficulty,mrStyle:MR_GUARDIANS[b]};
   draw(G.p[0],5);draw(G.p[1],5+(G.dif?.d||0));
@@ -139,7 +158,7 @@ async function simulation(options){
   const winner=G.over==='win'?0:1;
   if(kind==='mirror')addCardStats(decks,winner);
   const why=G.p[0].out||G.p[1].out?'deck':G.p[0].hp<=0||G.p[1].hp<=0?'hp':'other';
-  rows.push({kind,a,b,seed,starter,difficulty,winner,turns:G.tc,why,ms:Math.round(performance.now()-start),abilities:AU.map(x=>x[0])});
+  rows.push({kind,profile,customSide,a,b,relation:a===b?'mirror':(ADV[ELEM(CHS[a].el)]||[]).includes(ELEM(CHS[b].el))?'advantage':(ADV[ELEM(CHS[b].el)]||[]).includes(ELEM(CHS[a].el))?'disadvantage':'neutral',seed,starter,difficulty,winner,turns:G.tc,why,ms:Math.round(performance.now()-start),abilities:AU.map(x=>x[0])});
  }
  try{
   const keys=[...KEYS];
@@ -155,6 +174,14 @@ async function simulation(options){
    await runMatch(keys[i],keys[j],seed,1,'normal','mirror');
    await runMatch(keys[j],keys[i],seed,0,'normal','mirror');
   }
+  if(typeof MR15_BASE!=='undefined')for(const profile of ['spell-heavy','monster-heavy','control','rare'])for(let i=0;i<keys.length;i++)for(let k=0;k<options.seeds;k++){
+   const seed=(Math.imul(k+1,2654435761)>>>0);
+   const a=keys[i],b=keys[(i+k)%keys.length];
+   await runMatch(a,b,seed,0,'normal','custom',profile,0);
+   await runMatch(b,a,seed,1,'normal','custom',profile,1);
+   await runMatch(a,b,seed,1,'normal','custom',profile,0);
+   await runMatch(b,a,seed,0,'normal','custom',profile,1);
+  }
   return {rows,cards,guardians:Object.fromEntries(keys.map(k=>[k,CHS[k].n]))};
  }finally{
   Math.random=rndOriginal;render=renderOriginal;pfSave=pfOriginal;accAuto=autoOriginal;if(balanceOriginal)mrBalanceEnabled=balanceOriginal;
@@ -164,7 +191,7 @@ async function simulation(options){
 
 async function main(){
  const raw=fs.readFileSync(path.join(__dirname,'../../index.html'),'utf8');
- let html=guestHTML(raw,{tower:true,progression:process.env.MR_BASELINE!=='1'});
+ let html=guestHTML(raw,{tower:true,progression:process.env.MR_BASELINE!=='1',refinement:process.env.MR_REFINEMENT!=='0'});
  const marker='const sleep=ms=>new Promise(r=>{';
  assert.equal(html.split(marker).length,2);
  html=html.replace(marker,'const sleep=ms=>Promise.resolve();const mrOriginalSleep=ms=>new Promise(r=>{');
@@ -176,11 +203,15 @@ async function main(){
  await page.goto(origin);await page.waitForFunction(()=>typeof mrBalanceEnabled==='function'&&typeof KEYS!=='undefined');
  const seeds=Number(process.env.MR_SEEDS||4);assert.ok(Number.isInteger(seeds)&&seeds>=1&&seeds<=50);
  const results=[await page.evaluate(simulation,{seeds,tower:'fair'})];const result=results[0];
+ const custom=result.rows.filter(r=>r.kind==='custom');result.rows=result.rows.filter(r=>r.kind==='mirror');
  const matrix={};for(const r of result.rows){const key=r.a+' / '+r.b;const v=matrix[key]||(matrix[key]={games:0,wins:0});v.games++;v.wins+=Number(r.winner===0)}
  const decks=Object.entries(result.guardians).map(([id,name])=>{const games=result.rows.filter(r=>r.a===id||r.b===id);return {id,name,games:games.length,wins:games.filter(r=>(r.winner===0?r.a:r.b)===id).length}}).map(x=>({...x,rate:Math.round(1000*x.wins/x.games)/10}));
  const first=result.rows.filter(r=>r.winner===r.starter).length;
  const comparison=results.map((r,i)=>({mode:'fair',matches:r.rows.length,firstRate:100*r.rows.filter(x=>x.winner===x.starter).length/r.rows.length,deckRates:Object.entries(r.guardians).map(([id,name])=>{const games=r.rows.filter(x=>x.a!==x.b&&(x.a===id||x.b===id));return {id,name,games:games.length,rate:100*games.filter(x=>(x.winner===0?x.a:x.b)===id).length/games.length}})}));
- console.log('ROUND_ROBIN '+JSON.stringify({comparison,seeds,matrix}));
+ const group=(rows,key)=>rows.reduce((o,r)=>((o[r[key]]??=[]).push(r),o),{});
+ const customRates=Object.entries(group(custom,'profile')).map(([profile,rows])=>({profile,matches:rows.length,rate:100*rows.filter(r=>r.winner===r.customSide).length/rows.length}));
+ const relations=Object.entries(group(result.rows,'relation')).map(([relation,rows])=>({relation,matches:rows.length,rate:100*rows.filter(r=>r.winner===0).length/rows.length}));
+ console.log('ROUND_ROBIN '+JSON.stringify({relations,mode:process.env.MR_REFINEMENT==='0'?'15.0':'15.1',comparison,seeds,matrix,customRates}));
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
 }
 main().catch(e=>{console.error(e);process.exitCode=1});

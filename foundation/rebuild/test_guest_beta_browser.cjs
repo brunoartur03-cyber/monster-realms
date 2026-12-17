@@ -26,7 +26,20 @@ async function main(){
    const eligible=mr15Enabled();const base=mk(id).hp;SM=2;PF.efx=0;summon(0,0,false);const hp=G.p[0].f[0].mh;G.mrTower=false;const solo=mr15Enabled();scr='lobby';render();
    return {ratios,bought,duplicate,coins,tier,rewardGranted,eligible,hp,base,solo,adv:mult('F','I'),weak:mult('I','F')};
   });
-  assert.ok(progression.ratios.every(x=>x[0]===20&&x[1]===10));assert.equal(progression.bought,true);assert.equal(progression.duplicate,false);assert.equal(progression.coins,200);assert.equal(progression.tier,1);assert.equal(progression.rewardGranted,true);assert.equal(progression.eligible,true);assert.equal(progression.hp,progression.base+2);assert.equal(progression.solo,false);assert.equal(progression.adv,1.15);assert.equal(progression.weak,1/1.15);
+  assert.ok(progression.ratios.every(x=>x[0]===20&&x[1]===10));assert.equal(progression.bought,true);assert.equal(progression.duplicate,false);assert.equal(progression.coins,200);assert.equal(progression.tier,1);assert.equal(progression.rewardGranted,true);assert.equal(progression.eligible,true);assert.equal(progression.hp,progression.base+2);assert.equal(progression.solo,false);assert.equal(progression.adv,1.1);assert.equal(progression.weak,1);
+  const calibration=await page.evaluate(()=>{
+   G={p:[newPl(['cin']),newPl(['gla'])],t:0,tc:4,over:false};scr='game';
+   const a=mk('cin'),b=mk('gla');G.p[0].f=[a];G.p[1].f=[b];
+   G.p[0].mrElementCharge=9;
+   const preview=mr151CombatDamage(a,b),afterPreview=G.p[0].mrElementCharge;
+   const committed=mr151CombatDamage(a,b,true),afterCommit=G.p[0].mrElementCharge;
+   const weak=mr151CombatDamage(b,a,true);
+   const effective=mrBalanceCard('mr15f');
+   return {preview,afterPreview,committed,afterCommit,expected:Math.max(1,atk(a)+Math.floor((atk(a)+9)/10)-guard(b)),weak,weakExpected:Math.max(1,atk(b)-guard(a)),rare:[effective.a,effective.g,effective.h]};
+  });
+  assert.equal(calibration.afterPreview,9);assert.equal(calibration.preview,calibration.expected);
+  assert.equal(calibration.committed,calibration.preview);assert.notEqual(calibration.afterCommit,9);
+  assert.equal(calibration.weak,calibration.weakExpected);assert.deepEqual(calibration.rare,[5,2,7]);
   const data=await page.evaluate(async()=>{
    PF.tutd=1;PF.gq=1;PF.gqa=0;PF.efx=1;SM=2;
    const guest=MRStorage.owner==='guest'&&!ACC.u&&!accWeb();

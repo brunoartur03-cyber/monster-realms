@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Unit and isolation tests
-        run: node --test foundation/rebuild/test_build.cjs foundation/rebuild/test_battle.cjs foundation/rebuild/test_performance.cjs foundation/rebuild/test_guest_beta.cjs foundation/rebuild/test_experience.cjs foundation/rebuild/test_polish14.cjs
+        run: node --test foundation/rebuild/test_build.cjs foundation/rebuild/test_battle.cjs foundation/rebuild/test_performance.cjs foundation/rebuild/test_guest_beta.cjs foundation/rebuild/test_experience.cjs foundation/rebuild/test_polish14.cjs foundation/rebuild/test_refinement151.cjs
       - name: Install Chromium
         run: |
           npm install --prefix "$RUNNER_TEMP/mr-browser" --no-save --no-package-lock playwright@1.51.1

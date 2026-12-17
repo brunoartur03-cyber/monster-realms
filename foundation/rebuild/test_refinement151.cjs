@@ -1,0 +1,26 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {elementalStep,recommendDeck}=require('./refinement151.cjs');
+test('elemental advantage is exactly 10% regardless of attack partition',()=>{
+ for(const attacks of [[10],[1,1,1,1,1,1,1,1,1,1],[2,3,5],[3,4,5,8],[9,1,7,5]]){
+  let remainder=0,bonus=0,total=0;
+  for(const a of attacks){const x=elementalStep(a,true,remainder);bonus+=x.bonus;remainder=x.remainder;total+=a;}
+  assert.equal(bonus,Math.floor(total/10));assert.equal(remainder,total%10);
+ }
+});
+test('neutral and weak elements never lose damage or consume charge',()=>{
+ assert.deepEqual(elementalStep(8,false,9),{bonus:0,remainder:9});
+ assert.deepEqual(elementalStep(1,true,9),{bonus:1,remainder:0});
+});
+test('deck recommendation preserves ownership, copies and best possible overlap',()=>{
+ const cards=Object.fromEntries(Array.from({length:16},(_,i)=>['c'+i,{t:i<8?'m':'s',c:i%7}]));
+ const available=Object.keys(cards),preset=Object.fromEntries(available.map((id,i)=>[id,i<4?3:i<8?2:i<13?2:0]));
+ const deck=Object.fromEntries(available.map((id,i)=>[id,i<6?3:i<8?0:i<12?3:0]));
+ const original=structuredClone(deck),out=recommendDeck(cards,deck,available,preset);
+ assert.deepEqual(deck,original);
+ assert.equal(Object.entries(out).reduce((n,[k,v])=>n+(cards[k].t==='m'?v:0),0),20);
+ assert.equal(Object.entries(out).reduce((n,[k,v])=>n+(cards[k].t==='s'?v:0),0),10);
+ assert.ok(Object.values(out).every(x=>x>=0&&x<=3));
+ assert.equal(Object.entries(out).reduce((n,[k,v])=>n+Math.min(deck[k],v),0),28);
+ assert.equal(recommendDeck(cards,deck,available.slice(0,3),preset),null);
+});
