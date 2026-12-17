@@ -63,6 +63,7 @@ function mr15Stats(c,id){`);
  mag:[1,0,3],ign:[4,1,6],sol:[2,1,5],vel:[1,0,3],nox:[3,1,5],oby:[4,2,6]}[id];
  if(rare)return {a:rare[0],g:rare[1],h:rare[2]};`);
  once("return pool.find(id=>!PF.own?.[id])||null;","return pool.find(id=>C[id].e==='N'&&!PF.own?.[id])||pool.find(id=>!PF.own?.[id])||null;");
+ once('function init(gd){mr15GuideCards(!!gd);','function init(gd){if(!gd&&!legalDeck(C,DK,dks())){TOW.on=false;scr="deck";msg="Para duelar, selecione exatamente 20 monstros e 10 magias. Use o botão de ajuste ou personalize a composição.";render();return}mr15GuideCards(!!gd);');
  once("summary.appendChild(meta);",`summary.appendChild(meta);
  const advice=document.createElement('p');advice.className='mr151-advice';
  const mon=dks().reduce((n,id)=>n+(C[id].t==='m'?(DK[id]||0):0),0),spells=dks().reduce((n,id)=>n+(C[id].t==='s'?(DK[id]||0):0),0);
