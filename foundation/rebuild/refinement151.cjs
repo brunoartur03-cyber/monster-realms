@@ -22,6 +22,17 @@ function recommendDeck(cards,deck,available,preset){
  }
  return result;
 }
+function duelOutcome(players,turn){
+ const lost=players.map(p=>p.hp<=0||!!p.out);
+ if(lost[0]&&lost[1])return turn===0?'lose':'win';
+ return lost[0]?'lose':lost[1]?'win':null;
+}
+function legalDeck(cards,deck,available){
+ const ids=[...new Set(available)];
+ let monsters=0,spells=0;
+ for(const id of ids){const n=deck[id]||0;if(!Number.isInteger(n)||n<0||n>3||!cards[id])return false;if(cards[id].t==='m')monsters+=n;else if(cards[id].t==='s')spells+=n;else if(n)return false;}
+ return monsters===20&&spells===10;
+}
 function patchRefinement(html){
  const once=(a,b)=>{const i=html.indexOf(a);if(i<0||html.indexOf(a,i+a.length)>=0)throw Error('15.1 marker changed: '+a.slice(0,90));html=html.slice(0,i)+b+html.slice(i+a.length)};
  once("const mult=(a,d)=>{a=ELEM(a);d=ELEM(d);if(a==='N'||d==='N'||a===d)return 1;const w=(ADV[a]||[]).includes(d),l=(ADV[d]||[]).includes(a);return w?1.15:l?1/1.15:1};",
@@ -29,6 +40,8 @@ function patchRefinement(html){
  once('function mr15Stats(c,id){',`
 ${elementalStep.toString()}
 ${recommendDeck.toString()}
+${legalDeck.toString()}
+${duelOutcome.toString()}
 function mr151CombatDamage(m,t,commit=false,guardReduction=0){
  const a=atk(m),favorable=mult(C[m.id].e,C[t.id].e)>1;
  const p=G.p.find(p=>p.f.includes(m));
@@ -42,6 +55,7 @@ function mr15Stats(c,id){`);
  once('Math.max(1,Math.round(atk(m)*mult(A.e,B.e))-guard(t))','mr151CombatDamage(m,t)');
  once('Math.max(1,Math.round(atk(t)*mult(C[t.id].e,C[m.id].e))-(guard(m)-(m.def?2:0)))','mr151CombatDamage(t,m,false,m.def?2:0)');
  once("if(p.rv&&p.deck.length===0)p.out=1","");
+ once("if(G.p[0].hp<=0||G.p[0].out)G.over='lose';else if(G.p[1].hp<=0||G.p[1].out)G.over='win';","G.over=duelOutcome(G.p,G.t)||G.over;");
  // Existing rare cards retain their unique abilities while paying a stat
  // cost for powerful effects; neutral rewards do not exceed starter roles.
  once('if(MR15_BASE[id])return MR15_BASE[id];',`if(MR15_BASE[id])return MR15_BASE[id];
@@ -52,13 +66,13 @@ function mr15Stats(c,id){`);
  once("summary.appendChild(meta);",`summary.appendChild(meta);
  const advice=document.createElement('p');advice.className='mr151-advice';
  const mon=dks().reduce((n,id)=>n+(C[id].t==='m'?(DK[id]||0):0),0),spells=dks().reduce((n,id)=>n+(C[id].t==='s'?(DK[id]||0):0),0);
- advice.textContent=mon===20&&spells===10?'Composição recomendada: 20 monstros / 10 magias.':'Recomendado: 20 monstros / 10 magias. Seu baralho continua editável.';
+ advice.textContent=mon===20&&spells===10?'Composição válida para duelos: 20 monstros / 10 magias.':'Para duelar: 20 monstros / 10 magias. Seu baralho continua salvo e editável.';
  summary.appendChild(advice);
  if(mon!==20||spells!==10){const b=document.createElement('button');b.type='button';b.className='mb';b.textContent='Ajustar para 20 / 10';b.onclick=()=>{const next=recommendDeck(C,DK,dks(),DPRE[DEL]);if(!next)return;DK=next;saveDeck();render()};summary.appendChild(b)}
  `);
  once('🔥 Fogo vence ❄️ Gelo e 🌿 Floresta · ❄️ Gelo vence ⚡ Raio · ⚡ Raio vence 🌑 Sombra (Trevas) · 🌑 Sombra vence ✨ Luz · ✨ <b>Luz é o ponto fraco das Trevas</b> e também vence 🔥 Fogo · 💧 <b>Água é o ponto fraco do Fogo</b> e vence 🪨 Terra · 🪨 Terra vence 🌿 Floresta · 🌿 Floresta vence 💧 Água. Luz e Sombra são fortes uma contra a outra. Atacar com vantagem causa <b>50% a mais</b> de dano; em desvantagem, causa <b>25% a menos</b>.',
- '🔥 Fogo → ❄️ Gelo → ⚡ Raio → 🌑 Sombra → ✨ Luz → 🪨 Terra → 🌿 Floresta → 💧 Água → 🔥 Fogo. Cada elemento vence o seguinte. Ataques favoráveis acumulam <b>10% do ataque</b>: a cada 10 pontos acumulados, causa-se 1 de dano adicional. Não há penalidade no ataque do elemento mais fraco. Cartas neutras e ataques diretos ao Guardião não recebem bônus.');
+ '🔥 Fogo → ❄️ Gelo → ⚡ Raio → 🌑 Sombra → ✨ Luz → 🪨 Terra → 🌿 Floresta → 💧 Água → 🔥 Fogo. Cada elemento vence o seguinte. Ataques favoráveis acumulam <b>10% do ataque</b>: a cada 10 pontos acumulados, causa-se 1 de dano adicional. Não há penalidade no ataque do elemento mais fraco. Cartas neutras e ataques diretos ao Guardião não recebem bônus. Se os dois Guardiões perderem simultaneamente, vence quem estava defendendo (fora do próprio turno).');
  once('</head>','<style>.mr151-advice{font-size:12px;color:#d5c6eb;margin:6px 0}</style></head>');
  return html;
 }
-module.exports={patchRefinement,elementalStep,recommendDeck};
+module.exports={patchRefinement,elementalStep,recommendDeck,legalDeck,duelOutcome};

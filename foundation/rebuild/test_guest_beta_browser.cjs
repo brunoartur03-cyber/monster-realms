@@ -40,6 +40,14 @@ async function main(){
   assert.equal(calibration.afterPreview,9);assert.equal(calibration.preview,calibration.expected);
   assert.equal(calibration.committed,calibration.preview);assert.notEqual(calibration.afterCommit,9);
   assert.equal(calibration.weak,calibration.weakExpected);assert.deepEqual(calibration.rare,[5,2,7]);
+  const eligibility=await page.evaluate(()=>{
+   const old={...DK};const id=dks().find(id=>C[id].t==='m'&&DK[id]>=1),spell=dks().find(id=>C[id].t==='s'&&(DK[id]||0)<3);
+   DK[id]--;DK[spell]=(DK[spell]||0)+1;const previous=JSON.stringify(DK);
+   init(false);const blocked=scr==='deck',unchanged=JSON.stringify(DK)===previous;
+   const fixed=recommendDeck(C,DK,dks(),DPRE[DEL]);const valid=legalDeck(C,fixed,dks());DK=old;scr='lobby';render();
+   return {blocked,unchanged,valid};
+  });
+  assert.deepEqual(eligibility,{blocked:true,unchanged:true,valid:true});
   const data=await page.evaluate(async()=>{
    PF.tutd=1;PF.gq=1;PF.gqa=0;PF.efx=1;SM=2;
    const guest=MRStorage.owner==='guest'&&!ACC.u&&!accWeb();

@@ -168,14 +168,14 @@ async function simulation(options){
    if(new Set(signatures).size!==1)throw Error('Starter loadouts have unequal runtime mechanics');
   }
   for(let i=0;i<keys.length;i++)for(let j=i;j<keys.length;j++)for(let k=0;k<options.seeds;k++){
-   const seed=(Math.imul(k+1,2654435761)>>>0);
+   const seed=(Math.imul(k+1,2654435761)^Math.imul(i+1,1597334677)^Math.imul(j+1,2246822519))>>>0;
    await runMatch(keys[i],keys[j],seed,0,'normal','mirror');
    await runMatch(keys[j],keys[i],seed,1,'normal','mirror');
    await runMatch(keys[i],keys[j],seed,1,'normal','mirror');
    await runMatch(keys[j],keys[i],seed,0,'normal','mirror');
   }
   if(typeof MR15_BASE!=='undefined')for(const profile of ['spell-heavy','monster-heavy','control','rare'])for(let i=0;i<keys.length;i++)for(let k=0;k<options.seeds;k++){
-   const seed=(Math.imul(k+1,2654435761)>>>0);
+   const seed=(Math.imul(k+1,2654435761)^Math.imul(i+1,1597334677))>>>0;
    const a=keys[i],b=keys[(i+k)%keys.length];
    await runMatch(a,b,seed,0,'normal','custom',profile,0);
    await runMatch(b,a,seed,1,'normal','custom',profile,1);
