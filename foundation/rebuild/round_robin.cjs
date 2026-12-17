@@ -144,9 +144,9 @@ async function simulation(options){
     const el=ELEM(CHS[customSide?b:a].el).toLowerCase();
     for(const [id,cost] of [['mr16'+el+'m0',2],['mr16'+el+'m1',4]])for(let k=0;k<2;k++)replace(mons,mons.find(m=>!m.startsWith('mr16')&&C[m].c===cost),id);
    }
-   if(profile==='new-spells'||profile==='new-mixed'){
+   if(['new-spells','new-mixed','ward-only','spark-only','rally-only'].includes(profile)){
     const el=ELEM(CHS[customSide?b:a].el).toLowerCase();
-    for(const [old,id] of [['luz','mr16'+el+'ward'],['chm','mr16'+el+'spark'],['rai','mr16'+el+'rally']])for(let k=0;k<2;k++)replace(spells,old,id);
+    for(const [old,id] of [['luz','mr16'+el+'ward'],['chm','mr16'+el+'spark'],['rai','mr16'+el+'rally']])if(!profile.endsWith('-only')||id.endsWith(profile.slice(0,-5)))for(let k=0;k<2;k++)replace(spells,old,id);
    }
    decks[customSide]=[...mons,...spells];
   }
@@ -186,7 +186,7 @@ async function simulation(options){
    await runMatch(keys[i],keys[j],seed,1,'normal','mirror');
    await runMatch(keys[j],keys[i],seed,0,'normal','mirror');
   }
-  if(typeof MR15_BASE!=='undefined')for(const profile of (typeof MR16_CATALOG!=='undefined'?['control','rare','new-creatures','new-spells','new-mixed']:['control','rare']))for(let i=0;i<keys.length;i++)for(let k=0;k<options.seeds;k++){
+  if(typeof MR15_BASE!=='undefined')for(const profile of (typeof MR16_CATALOG!=='undefined'?['control','rare','new-creatures','new-spells','new-mixed','ward-only','spark-only','rally-only']:['control','rare']))for(let i=0;i<keys.length;i++)for(let k=0;k<options.seeds;k++){
    const seed=(Math.imul(k+1,2654435761)^Math.imul(i+1,1597334677))>>>0;
    const a=keys[i],b=keys[(i+k)%keys.length];
    await runMatch(a,b,seed,0,'normal','custom',profile,0);
