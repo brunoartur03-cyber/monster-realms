@@ -54,7 +54,7 @@ async function main(){
     // Verify live stats update without closing/reopening the modal.
     await page.locator('.mr16-ally .mr16-field-card').click();await page.getByRole('dialog').waitFor();
     await page.evaluate(()=>{G.p[0].f[0].hp=3;G.p[0].f[0].ab=4;render()});
-    assert.equal(await page.locator('.mr16-stat.hp b').innerText(),'3/6');
+    assert.equal(await page.locator('.mr16-stat.hp b').innerText(),'3/5');
     assert.equal(await page.locator('.mr16-stat.atk b').innerText(),'7');
     await page.getByRole('button',{name:'Fechar detalhes'}).click();
     // Exact spell equivalence and new spell effect semantics using actual rules.
@@ -65,7 +65,7 @@ async function main(){
      [a,b]=setup('mr16fspark');cast(0,0,{s:1,m:b});result.spark=[b.hp,G.p[0].hand.length];
      [a,b]=setup('mr16frally');cast(0,0,null);result.rally=[a.hp,a.ab];
      return result;
-    });assert.ok(Object.values(effects).slice(0,8).every(x=>x===4));assert.deepEqual(effects.ward,[5,2]);assert.deepEqual(effects.spark,[5,1]);assert.deepEqual(effects.rally,[4,1]);
+    });assert.ok(Object.values(effects).slice(0,8).every(x=>x===3));assert.deepEqual(effects.ward,[4,1]);assert.deepEqual(effects.spark,[4,1]);assert.deepEqual(effects.rally,[4,1]);
     // Buy through the actual shop UI; confirm funds, availability and persistence.
     await page.evaluate(()=>{scr='shop';PF.c=500;DEL='F';DK=loadDeck();render()});
     await page.getByLabel('Pesquisar cartas na loja').fill('Raposa das Brasas');

@@ -4,7 +4,7 @@ const {makeCatalog,spellKind,migrateCoreDeck,purchaseCards}=require('./collectio
 test('eight elements have the exact same mechanics, prices and seven spell roles',()=>{
  const {cards,paid,free}=makeCatalog();
  assert.equal(Object.keys(cards).length,72);assert.equal(paid.length,40);assert.equal(Object.keys(free).length,8);
- const signatures=Object.keys(free).map(el=>Object.values(cards).filter(c=>c.e===el).map(c=>[c.t,c.c,c.a,c.g,c.h,c.sr,c.dr,c.mrSpell,c.price]));
+ const signatures=Object.keys(free).map(el=>Object.values(cards).filter(c=>c.e===el).map(c=>[c.t,c.c,c.a,c.g,c.h,c.sr,c.sh,c.dr,c.mrSpell,c.price]));
  assert.equal(new Set(signatures.map(x=>JSON.stringify(x))).size,1);
  assert.equal(Object.values(cards).filter(c=>c.t==='m').length,16);
  assert.equal(Object.values(cards).filter(c=>c.t==='s').length,56);

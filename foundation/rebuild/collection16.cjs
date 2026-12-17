@@ -8,9 +8,9 @@ const ELEMENTS={
 };
 const CORE=[['chm','Projétil',1,'Cause 2 de dano a um monstro inimigo ou ao Guardião.'],['rai','Descarga',2,'Cause 3 de dano a um monstro inimigo ou ao Guardião.'],['luz','Restauração',2,'Cure 4 de vida de um monstro aliado ou do seu Guardião.'],['cha','Chamado',1,'Compre 2 cartas.']];
 const EXPANSION=[
- ['mr16ward','Proteção',2,'Escolha um monstro aliado: cure 2 de vida e conceda +2 de Guarda até o início do seu próximo turno.',100],
- ['mr16spark','Investida',2,'Cause 1 de dano a um monstro inimigo e compre 1 carta.',100],
- ['mr16rally','Convergência',3,'Todos os seus monstros recebem +1 de Ataque e recuperam 1 de vida.',140]
+ ['mr16ward','Proteção',2,'Escolha um monstro aliado: cure 1 de vida e conceda +1 de Guarda até o início do seu próximo turno.',100],
+ ['mr16spark','Investida',2,'Cause 1 de dano a um monstro inimigo. Se ele sobreviver, compre 1 carta.',100],
+ ['mr16rally','Convergência',3,'Até dois monstros aliados mais feridos recebem +1 de Ataque e recuperam 1 de vida.',140]
 ];
 function makeCatalog(){
  const cards={},paid=[],free={};
@@ -24,8 +24,8 @@ function makeCatalog(){
    const id='mr16'+el.toLowerCase()+effect.slice(4);cards[id]={n:role+' de '+name,t:'s',e:el,c,x,mrSpell:effect,ic:icon,mr16:1,price};paid.push(id);
   }
   for(const [j,n,c,a,g,h,ability,magnitude,x,price,model] of [
-   [0,small,2,2,0,3,'sr',1,'Ao invocar: compre 1 carta.',120,'gol'],
-   [1,big,4,3,1,6,'dr',1,'Ao ser destruído: compre 1 carta.',180,'cin']
+   [0,small,2,2,0,3,'sh',2,'Ao invocar: cure 2 de vida do Guardião.',120,'gol'],
+   [1,big,4,3,1,5,'dr',1,'Ao ser destruído: compre 1 carta.',180,'cin']
   ]){
    const id='mr16'+el.toLowerCase()+'m'+j;
    cards[id]={n,t:'m',e:el,c,a,g,h,[ability]:magnitude,x,price,md:model,ic:icon,mr16:1,artIndex:Object.keys(ELEMENTS).indexOf(el)*2+j};paid.push(id);
@@ -72,11 +72,11 @@ function patchCollection(html){
  const start=html.indexOf("if(id==='chm')hit(t,2);"),end=html.indexOf('clean()}\nfunction attack',start);
  if(start<0||end<0)throw Error('Spell rule block missing');
  const effects=html.slice(start,end).replace(/\bid\b/g,'kind');
- html=html.slice(0,start)+"const kind=mr16Spell(id);if(kind==='mr16ward'){heal(t,2);t.m.gb+=2}else if(kind==='mr16spark'){hit(t,1);draw(p,1)}else if(kind==='mr16rally'){p.f.forEach(m=>{m.ab=(m.ab||0)+1;heal({s:i,m},1)})}else "+effects+html.slice(end);
+ html=html.slice(0,start)+"const kind=mr16Spell(id);if(kind==='mr16ward'){heal(t,1);t.m.gb+=1}else if(kind==='mr16spark'){hit(t,1);if(t.m.hp>0)draw(p,1)}else if(kind==='mr16rally'){p.f.slice().sort((a,b)=>(b.mh-b.hp)-(a.mh-a.hp)||atk(b)-atk(a)).slice(0,2).forEach(m=>{m.ab=(m.ab||0)+1;heal({s:i,m},1)})}else "+effects+html.slice(end);
  once('function aiSpell(id){const p=G.p[1],e=G.p[0];',`function aiSpell(id){id=mr16Spell(id);const p=G.p[1],e=G.p[0];
- if(id==='mr16ward'){const m=p.f.slice().sort((a,b)=>(b.mh-b.hp)-(a.mh-a.hp))[0];return m&&e.f.length&&m.gb<3?{s:3+Math.min(2,m.mh-m.hp),t:{s:1,m}}:false}
+ if(id==='mr16ward'){const m=p.f.slice().sort((a,b)=>(b.mh-b.hp)-(a.mh-a.hp))[0];return m&&e.f.length&&m.gb<3?{s:3+Math.min(1,m.mh-m.hp),t:{s:1,m}}:false}
  if(id==='mr16spark'){const m=e.f.filter(x=>!x.veil).sort((a,b)=>a.hp-b.hp)[0];return m&&p.hand.length<8?{s:m.hp===1?8:2.5,t:{s:0,m}}:false}
- if(id==='mr16rally')return p.f.length>=2?{s:p.f.length*2}:false;`);
+ if(id==='mr16rally')return p.f.length>=2?{s:Math.min(2,p.f.length)*2}:false;`);
  for(const marker of ['function mrHardSpell(id,base,p,e){','function mrBalanceHardSpell(id,base,p,e){','function mr13Spell(id,base,p,e,g){','function mrStyleScore(style,card,id,own,enemy){']){
   // Style scoring needs the original card object but recognizes the effect.
   once(marker,marker+'id=mr16Spell(id);');
@@ -101,6 +101,9 @@ function patchCollection(html){
  once("shopItems().forEach((it,i)=>{\n  if(it.t!==last)", "shopItems().forEach((it,i)=>{\n  if(it.t==='card'||it.t==='pk')return;\n  if(it.t!==last)");
  once("A.innerHTML=wrapM('Loja',`<p class=\"mt-p\">Compre com moedas ganhas em missões e fases da Torre. Auras valem para o Guardião escolhido.</p>${h}`)}",
  "A.innerHTML=wrapM('Loja',`<p class=\"mt-p\">Suas moedas: <b>🪙 ${PF.c}</b> · Escolha cartas para sua coleção. Use moedas do jogo, sem dinheiro real.</p><section id=\"mr16Catalog\"></section>${h}`);mr16Shop()}");
+ // The last original script installs a themed shop override. Route its
+ // default and card tabs to the new collection, leaving treasure cosmetics intact.
+ once("shopScreen=function(A){const items=shopItems();","shopScreen=function(A){if(SHV!=='2'){A.innerHTML=wrapM('Loja','<div class=\"shp-tabs\"><button class=\"on\" data-k=\"shv\" data-i=\"1\">🃏 Cartas</button><button data-k=\"shv\" data-i=\"2\">💰 Tesouros</button></div><p class=\"mt-p\">Escolha cartas e aprimoramentos com moedas de jogo. Nenhuma compra usa dinheiro real.</p><section id=\"mr16Catalog\"></section>');mr16Shop();queueMicrotask(mr15Shop);return}const items=shopItems();");
  // Reserved helper insertion next to the current shop, before users can interact.
  once("function mr15Shop(){",`
 function mr16BuyCard(id){
