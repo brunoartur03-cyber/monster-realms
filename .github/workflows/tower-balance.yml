@@ -15,5 +15,5 @@ jobs:
       - run: '"$RUNNER_TEMP/mr-browser/node_modules/.bin/playwright" install --with-deps chromium'
       - name: All decks and mirror matches
         run: NODE_PATH="$RUNNER_TEMP/mr-browser/node_modules" MR_SEEDS=20 node foundation/rebuild/round_robin.cjs
-      - name: Beta 15.0 comparison (same seeds)
-        run: NODE_PATH="$RUNNER_TEMP/mr-browser/node_modules" MR_SEEDS=20 MR_REFINEMENT=0 node foundation/rebuild/round_robin.cjs
+      - name: Beta 15.1 comparison (same seeds)
+        run: NODE_PATH="$RUNNER_TEMP/mr-browser/node_modules" MR_SEEDS=20 MR_COLLECTION=0 node foundation/rebuild/round_robin.cjs

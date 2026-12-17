@@ -9,6 +9,7 @@ async function simulation(options){
  const original={summon,cast,attack,sfxSummon,sfxSpell,sfxEnd,sfxCmd,sfxOuch,efxNote};
  let tracked=null,rows=[],cards={};
  const effective=id=>typeof mrBalanceCard==='function'?mrBalanceCard(id):C[id];
+ const role=id=>typeof mr16Spell==='function'?mr16Spell(id):id;
  const deck=g=>Object.entries(DPRE[CHS[g].el]).flatMap(([id,n])=>Array(n).fill(id));
  const seedRandom=s=>{let n=s>>>0;Math.random=()=>{n=(Math.imul(1664525,n)+1013904223)>>>0;return n/4294967296}};
  const logCard=(side,id,kind)=>{
@@ -34,10 +35,13 @@ async function simulation(options){
  // chooses legal actions; damage, spells, abilities, death, turns and
  // settlement all run through the actual game engine.
  function spell(i,id){
-  const own=G.p[i],enemy=G.p[1-i],visible=enemy.f.filter(m=>!m.veil),target=vt(i,id);
+  const own=G.p[i],enemy=G.p[1-i],visible=enemy.f.filter(m=>!m.veil),target=vt(i,id);id=role(id);
   const opp=m=>({s:1-i,m}),ally=m=>({s:i,m});
   const best=(a,score)=>a.map(m=>({t:m,s:score(m)})).sort((a,b)=>b.s-a.s)[0];
   const hitScore=(m,d)=>Math.min(d,m.hp)*1.6+(d>=m.hp?7+atk(m)+(m.def?0:atk(m)):0);
+  if(id==='mr16ward'){const x=best(target,t=>Math.min(2,t.m.mh-t.m.hp)*1.6+(visible.length&&t.m.gb<2?2:0));return x&&x.s>=2?x:null}
+  if(id==='mr16spark'){const x=best(target,t=>hitScore(t.m,1)+(own.hand.length<=5?2:0));return x&&x.s>=2?x:null}
+  if(id==='mr16rally'){const s=own.f.reduce((n,m)=>n+1.6+Math.min(1,m.mh-m.hp)*1.5,0);return own.f.length>=2?{s,t:null}:null}
   const dmg={chm:2,rai:3,gel:2,pil:4,dre:2}[id];
   if(dmg){
    const cand=target.map(t=>({t,s:t.m?hitScore(t.m,dmg):(enemy.hp<=dmg?10000:dmg*1.2)}));
@@ -121,12 +125,12 @@ async function simulation(options){
   const decks=[deck(a),deck(b)];
   if(customSide>=0){
    const d=decks[customSide],mons=d.filter(id=>C[id].t==='m'),spells=d.filter(id=>C[id].t==='s');
-   const replace=(list,from,to)=>{const index=list.indexOf(from);if(index<0)throw Error('Missing fixture card '+from);list[index]=to};
+   const replace=(list,from,to)=>{const index=list.findIndex(id=>id===from||role(id)===from);if(index<0)throw Error('Missing fixture card '+from);list[index]=to};
    if(profile==='spell-heavy'){
     mons.splice(mons.findIndex(id=>C[id].c===6),1);mons.splice(mons.findIndex(id=>C[id].c===5),1);
     spells.push('gel','jus');
    }else if(profile==='monster-heavy'){
-    spells.splice(spells.indexOf('luz'),1);spells.splice(spells.indexOf('cha'),1);
+    spells.splice(spells.findIndex(id=>role(id)==='luz'),1);spells.splice(spells.findIndex(id=>role(id)==='cha'),1);
     mons.push(mons.find(id=>C[id].c===5),mons.find(id=>C[id].c===6));
    }else if(profile==='control'){
     replace(spells,'chm','gel');replace(spells,'rai','nev');replace(spells,'chm','jus');
@@ -135,6 +139,14 @@ async function simulation(options){
      const source=mons.find(m=>!m.startsWith('mr15')&&C[m].c===C[id].c);
      replace(mons,source,id);
     }
+   }
+   if(profile==='new-creatures'||profile==='new-mixed'){
+    const el=ELEM(CHS[customSide?b:a].el).toLowerCase();
+    for(const [id,cost] of [['mr16'+el+'m0',2],['mr16'+el+'m1',4]])for(let k=0;k<2;k++)replace(mons,mons.find(m=>!m.startsWith('mr16')&&C[m].c===cost),id);
+   }
+   if(profile==='new-spells'||profile==='new-mixed'){
+    const el=ELEM(CHS[customSide?b:a].el).toLowerCase();
+    for(const [old,id] of [['luz','mr16'+el+'ward'],['chm','mr16'+el+'spark'],['rai','mr16'+el+'rally']])for(let k=0;k<2;k++)replace(spells,old,id);
    }
    decks[customSide]=[...mons,...spells];
   }
@@ -162,7 +174,7 @@ async function simulation(options){
  }
  try{
   const keys=[...KEYS];
-  const signature=d=>JSON.stringify(Object.entries(d).map(([id,n])=>{const c=C[id];return [c.t,c.c,c.a,c.g,c.h,c.ab||null,c.sd||0,c.sr||0,c.sh||0,c.sa||0,c.aa||0,n]}));
+  const signature=d=>JSON.stringify(Object.entries(d).map(([id,n])=>{const c=C[id];return [c.t, c.t==='s'?role(id):null,c.c,c.a,c.g,c.h,c.ab||null,c.sd||0,c.sr||0,c.sh||0,c.sa||0,c.aa||0,n]}));
   if(typeof MR15_BASE!=='undefined'){
    const signatures=Object.values(DPRE).map(signature);
    if(new Set(signatures).size!==1)throw Error('Starter loadouts have unequal runtime mechanics');
@@ -174,7 +186,7 @@ async function simulation(options){
    await runMatch(keys[i],keys[j],seed,1,'normal','mirror');
    await runMatch(keys[j],keys[i],seed,0,'normal','mirror');
   }
-  if(typeof MR15_BASE!=='undefined')for(const profile of ['spell-heavy','monster-heavy','control','rare'])for(let i=0;i<keys.length;i++)for(let k=0;k<options.seeds;k++){
+  if(typeof MR15_BASE!=='undefined')for(const profile of (typeof MR16_CATALOG!=='undefined'?['control','rare','new-creatures','new-spells','new-mixed']:['control','rare']))for(let i=0;i<keys.length;i++)for(let k=0;k<options.seeds;k++){
    const seed=(Math.imul(k+1,2654435761)^Math.imul(i+1,1597334677))>>>0;
    const a=keys[i],b=keys[(i+k)%keys.length];
    await runMatch(a,b,seed,0,'normal','custom',profile,0);
@@ -191,7 +203,7 @@ async function simulation(options){
 
 async function main(){
  const raw=fs.readFileSync(path.join(__dirname,'../../index.html'),'utf8');
- let html=guestHTML(raw,{tower:true,progression:process.env.MR_BASELINE!=='1',refinement:process.env.MR_REFINEMENT!=='0'});
+ let html=guestHTML(raw,{tower:true,progression:process.env.MR_BASELINE!=='1',refinement:process.env.MR_REFINEMENT!=='0',collection:process.env.MR_COLLECTION!=='0'});
  const marker='const sleep=ms=>new Promise(r=>{';
  assert.equal(html.split(marker).length,2);
  html=html.replace(marker,'const sleep=ms=>Promise.resolve();const mrOriginalSleep=ms=>new Promise(r=>{');
@@ -211,7 +223,7 @@ async function main(){
  const group=(rows,key)=>rows.reduce((o,r)=>((o[r[key]]??=[]).push(r),o),{});
  const customRates=Object.entries(group(custom,'profile')).map(([profile,rows])=>({profile,matches:rows.length,rate:100*rows.filter(r=>r.winner===r.customSide).length/rows.length}));
  const relations=Object.entries(group(result.rows,'relation')).map(([relation,rows])=>({relation,matches:rows.length,rate:100*rows.filter(r=>r.winner===0).length/rows.length}));
- console.log('ROUND_ROBIN '+JSON.stringify({relations,mode:process.env.MR_REFINEMENT==='0'?'15.0':'15.1',comparison,seeds,matrix,customRates}));
+ console.log('ROUND_ROBIN '+JSON.stringify({relations,mode:process.env.MR_REFINEMENT==='0'?'15.0':process.env.MR_COLLECTION==='0'?'15.1':'16',comparison,seeds,matrix,customRates}));
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
 }
 main().catch(e=>{console.error(e);process.exitCode=1});

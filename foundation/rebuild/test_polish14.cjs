@@ -16,5 +16,5 @@ test('fallback artwork is deterministic, local and distinct for monsters and spe
 });
 test('inspection and reveals remain local and never replace action handlers',()=>{
  assert.ok(html.includes('mr14Tools();'));assert.ok(html.includes('mr14Reveal(id,i,"Invocação")'));assert.ok(html.includes('mr14Reveal(id,i,"Feitiço")'));
- assert.ok(html.includes('role\',\'dialog'));assert.ok(html.includes('e.stopImmediatePropagation();mr14Details'));assert.ok(html.includes("const prefix='mr_guest_beta12:"));assert.ok(!html.includes('supabase.co'));
+ assert.ok(html.includes('role\',\'dialog'));assert.ok(html.includes('e.stopImmediatePropagation();mr16OpenBattle'));assert.ok(html.includes("const prefix='mr_guest_beta12:"));assert.ok(!html.includes('supabase.co'));
 });
