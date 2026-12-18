@@ -5,9 +5,9 @@ const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib');
 const {configure,validate}=require('./build.cjs');
 const root=path.resolve(__dirname,'../..');
 const stagingURL='https://disabledbeta.supabase.co',stagingKey='sb_publishable_disabled',stagingOrigin='https://guest-preview.invalid';
-const label='Monster Realms — Beta 16.1 (convidado)';
-const notice='Beta 16.1: modo convidado. Seu progresso fica neste navegador. Login, nuvem, ranking online e multiplayer estão desativados.';
-function guestHTML(raw,{experience=true,tower=true,progression=true,refinement=true,collection=true,visuals=true}={}){
+const label='Monster Realms — Beta 17 (convidado)';
+const notice='Beta 17: modo convidado. Seu progresso fica neste navegador. Login, nuvem, ranking online e multiplayer estão desativados.';
+function guestHTML(raw,{experience=true,tower=true,progression=true,refinement=true,collection=true,visuals=true,campaign=true}={}){
  let html=configure(raw,stagingURL,stagingKey,stagingOrigin);
  const once=(a,b)=>{const i=html.indexOf(a);if(i<0||html.indexOf(a,i+a.length)>=0)throw Error('Marcador do beta mudou: '+a.slice(0,90));html=html.slice(0,i)+b+html.slice(i+a.length)};
  const replaceRange=(a,b,value)=>{const start=html.indexOf(a),end=html.indexOf(b,start+a.length);if(start<0||end<0||html.indexOf(a,start+a.length)>=0)throw Error('Bloco do beta mudou: '+a);html=html.slice(0,start)+value+html.slice(end)};
@@ -26,14 +26,14 @@ async function accBoot(){
 }
 async function accAuto(){}
 async function accAct(){ACC.m=${JSON.stringify(notice)};render()}
-function accHtml(){return '<div class="mt-c"><div class="mt-i"><b>Modo convidado · Beta 16.1</b><small>Progresso salvo apenas neste navegador. Use a exportação de save se quiser guardar uma cópia. Login e nuvem estão desativados.</small></div></div>'}
+function accHtml(){return '<div class="mt-c"><div class="mt-i"><b>Modo convidado · Beta 17</b><small>Progresso salvo apenas neste navegador. Use a exportação de save se quiser guardar uma cópia. Login e nuvem estão desativados.</small></div></div>'}
 `);
  once('async function rpc(fn,args,anon){','async function rpc(fn,args,anon){throw Error("Serviços online desativados neste beta");');
  replaceRange('function netLib(){','function bcJoin(', "function netLib(){return Promise.reject(Error('Multiplayer desativado neste beta'))}\n");
  // The original account invitation is not applicable. A simple guest onboarding
  // keeps nickname editing but does not advertise or invoke external login.
  replaceRange(' function main(d){const first=!seen();',' function show(){',` function main(d){
- d.innerHTML='<div class="askp"><div class="askt">Monster Realms · Beta 16.1</div><div class="asks">Teste as batalhas em modo convidado. O progresso fica somente neste navegador.</div><label class="askl">Seu nick</label><input id="asknick" maxlength="14" placeholder="Seu nick"><button class="askg" data-a="n">Começar a testar</button></div>';
+ d.innerHTML='<div class="askp"><div class="askt">Monster Realms · Beta 17</div><div class="asks">Teste as batalhas em modo convidado. O progresso fica somente neste navegador.</div><label class="askl">Seu nick</label><input id="asknick" maxlength="14" placeholder="Seu nick"><button class="askg" data-a="n">Começar a testar</button></div>';
  d.querySelector('#asknick').value=PF.nick||'';
  d.querySelector('[data-a=n]').onclick=()=>{saveNick(d);mark();close(d)};
  }
@@ -51,7 +51,7 @@ function accHtml(){return '<div class="mt-c"><div class="mt-i"><b>Modo convidado
  };
 })();</script></body>`.replace('rk[csqt p]','rk[csqtp]'));
  for(const forbidden of ['ftzlgvnrymvvynlgmooi','disabledbeta.supabase.co','guest-preview.invalid','sb_publishable_disabled','https://cdn.jsdelivr.net/npm/@supabase'])if(html.includes(forbidden))throw Error('Referência externa não permitida: '+forbidden);
- if(experience){html=require('./experience.cjs').patchExperience(html);html=require('./polish14.cjs').patchPolish(html,{tower});if(progression){html=require('./progression15.cjs').patchProgression(html);if(refinement){html=require('./refinement151.cjs').patchRefinement(html);if(collection){html=require('./collection16.cjs').patchCollection(html);html=require('./responsive16.cjs').patchResponsive(html);if(visuals)html=require('./visual161.cjs').patchVisual(html);}}}}validate(html);return html;
+ if(experience){html=require('./experience.cjs').patchExperience(html);html=require('./polish14.cjs').patchPolish(html,{tower});if(progression){html=require('./progression15.cjs').patchProgression(html);if(refinement){html=require('./refinement151.cjs').patchRefinement(html);if(collection){html=require('./collection16.cjs').patchCollection(html);html=require('./responsive16.cjs').patchResponsive(html);if(visuals)html=require('./visual161.cjs').patchVisual(html);if(campaign)html=require('./campaign17.cjs').patchCampaign(html);}}}}validate(html);return html;
 }
 function createGuestDist(raw,out,assets=root,options){
  const source=guestHTML(raw,options);
@@ -61,9 +61,9 @@ function createGuestDist(raw,out,assets=root,options){
  fs.writeFileSync(path.join(out,'index.html.gz'),zlib.gzipSync(html,{level:6}));
  fs.writeFileSync(path.join(out,'index.html.br'),zlib.brotliCompressSync(html,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:5}}));
  for(const f of ['icon-192.png','icon-512.png','apple-touch-icon.png'])if(fs.existsSync(path.join(assets,f)))fs.copyFileSync(path.join(assets,f),path.join(out,f));
- const manifest={name:label,short_name:'MR Beta 16.1',start_url:'/',scope:'/',display:'standalone',background_color:'#120c28',theme_color:'#120c28',icons:[192,512].filter(n=>fs.existsSync(path.join(out,'icon-'+n+'.png'))).map(n=>({src:'/icon-'+n+'.png',sizes:n+'x'+n,type:'image/png'}))};
+ const manifest={name:label,short_name:'MR Beta 17',start_url:'/',scope:'/',display:'standalone',background_color:'#120c28',theme_color:'#120c28',icons:[192,512].filter(n=>fs.existsSync(path.join(out,'icon-'+n+'.png'))).map(n=>({src:'/icon-'+n+'.png',sizes:n+'x'+n,type:'image/png'}))};
  fs.writeFileSync(path.join(out,'manifest.webmanifest'),JSON.stringify(manifest));
- fs.writeFileSync(path.join(out,'privacidade.html'),'<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Privacidade — Monster Realms Beta 16.1</title><body><h1>Privacidade do beta</h1><p>O progresso e o nick ficam armazenados no navegador neste modo convidado. Não há login, conta, sincronização de progresso ou partidas online neste ambiente. O provedor de hospedagem pode processar metadados técnicos das requisições para entregar o site.</p><p><a href="/">Voltar ao jogo</a></p></body></html>');
+ fs.writeFileSync(path.join(out,'privacidade.html'),'<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Privacidade — Monster Realms Beta 17</title><body><h1>Privacidade do beta</h1><p>O progresso e o nick ficam armazenados no navegador neste modo convidado. Não há login, conta, sincronização de progresso ou partidas online neste ambiente. O provedor de hospedagem pode processar metadados técnicos das requisições para entregar o site.</p><p><a href="/">Voltar ao jogo</a></p></body></html>');
  console.log('Guest beta built; HTML bytes:',Buffer.byteLength(html),'(gzip:',fs.statSync(path.join(out,'index.html.gz')).size,', br:',fs.statSync(path.join(out,'index.html.br')).size,') · media:',files,'files /',bytes,'bytes');
 }
 if(require.main===module)createGuestDist(fs.readFileSync(path.join(root,'index.html'),'utf8'),path.join(root,'guest-dist'));

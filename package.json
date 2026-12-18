@@ -1,11 +1,11 @@
 {
   "name": "monster-realms-guest-beta",
   "private": true,
-  "version": "16.1.0",
+  "version": "17.0.0",
   "scripts": {
     "build": "node foundation/rebuild/guest-beta.cjs",
     "start": "node foundation/rebuild/guest-server.cjs",
-    "test": "node --test foundation/rebuild/test_guest_beta.cjs"
+    "test": "node --test foundation/rebuild/test_guest_beta.cjs foundation/rebuild/test_campaign17.cjs"
   },
   "engines": {
     "node": ">=22 <25"

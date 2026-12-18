@@ -8,7 +8,7 @@ test('guest build is isolated, includes Performance Engine 12, and removes cloud
  assert.ok(html.includes('mrPerfHub.sync()'));assert.ok(html.includes('const SB=Object.freeze({url:\'\',key:\'\'})'));
  assert.ok(html.includes("const prefix='mr_guest_beta12:'+uid+':'"));
  assert.ok(html.includes('async function accAuto(){}'));
- assert.ok(html.includes('Modo convidado · Beta 16.1'));
+ assert.ok(html.includes('Modo convidado · Beta 17'));
  assert.ok(!html.includes('supabase.co'));assert.ok(!html.includes('sb_publishable_'));assert.ok(!html.includes('cdn.jsdelivr.net/npm/@supabase'));
  assert.ok(!html.includes("location.href=SB.url+'/auth/v1/authorize"));
  assert.ok(!html.includes('serviceWorker.register('));
@@ -20,9 +20,9 @@ test('guest server only serves built files, blocks cloud connections, and serves
   const get=(route,headers={},method='GET')=>new Promise((resolve,reject)=>{
    const req=http.request({host:'127.0.0.1',port:server.address().port,path:route,headers,method},res=>{const parts=[];res.on('data',p=>parts.push(p));res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,data:Buffer.concat(parts)}))});req.on('error',reject);req.end()
   });
-  const h=await get('/healthz');assert.equal(h.status,200);assert.deepEqual(JSON.parse(h.data),{status:'ok',version:'visual-performance-16.1',mode:'guest',cloud:false});
+  const h=await get('/healthz');assert.equal(h.status,200);assert.deepEqual(JSON.parse(h.data),{status:'ok',version:'campaign-progression-17',mode:'guest',cloud:false});
   const page=await get('/',{'Accept-Encoding':'gzip'});assert.equal(page.status,200);assert.equal(page.headers['content-encoding'],'gzip');assert.equal(page.headers['content-security-policy'],csp);assert.match(csp,/connect-src 'none'/);
-  assert.ok(zlib.gunzipSync(page.data).toString().includes('Monster Realms — Beta 16.1'));
+  assert.ok(zlib.gunzipSync(page.data).toString().includes('Monster Realms — Beta 17'));
   const plain=await get('/index.html');assert.ok(plain.data.equals(zlib.gunzipSync(page.data)));
   const br=await get('/',{'Accept-Encoding':'br, gzip;q=0.8'});assert.equal(br.headers['content-encoding'],'br');assert.ok(zlib.brotliDecompressSync(br.data).equals(plain.data));
   const identity=await get('/',{'Accept-Encoding':'gzip;q=0, br;q=0'});assert.equal(identity.headers['content-encoding'],undefined);

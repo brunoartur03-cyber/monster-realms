@@ -1,0 +1,7 @@
+# Beta 17 — Crônicas Elementais
+* Guest-only release; same isolated profile key and original HTML unchanged.
+* 8 realms, 24 sequential duels, 8 bosses, 6 once-only milestone claims. Each realm has a scouting duel, elite and veteran boss. Reuses the existing game portraits and arenas; no new assets or network requests.
+* Campaign enemy sidegrades preserve 30 cards, 20 monsters / 10 spells, maximum three copies, starting health (40), hand and essence rules, cost curve and elemental identity. AI uses existing strategic styles and progressive difficulty; player-earned upgrades apply only to PvE (tower and campaign).
+* Rewards are committed with completion, stats and XP in one verified local profile write. Defeat gives no campaign reward; replays award five coins and ten percent XP; first boss clear gives an unowned affordable elemental card or thirty bonus coins if the five-card pool is already owned.
+* Campaign first-clear and claim steps are contiguous, normalized and idempotent; normal duels, tower progress and existing ownership remain intact. Online features are still disabled.
+* Browser test validates actual combat settlement, repeated/lost matches, boss deck, milestone redemption, save failure, reload and desktop/mobile. Round-robin runs actual campaign enemy AI against the same independent player policy across all eleven guardian decks and both starting sides, in addition to regular mirror and custom-deck checks.
