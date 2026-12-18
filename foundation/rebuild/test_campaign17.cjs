@@ -40,3 +40,9 @@ test('boss and elite sidegrades preserve 20/10 ratio, copy limit, monster cost c
   }
  }
 });
+
+test('eight distinct compact WebP campaign landscapes',()=>{
+ const assets=require('./campaign17-art.json'),seen=new Set();let bytes=0;
+ for(const [el] of REALMS){const url=assets[el];assert.match(url,/^data:image\/webp;base64,/);const b=Buffer.from(url.split(',')[1],'base64');assert.equal(b.subarray(0,4).toString(),'RIFF');assert.equal(b.subarray(8,12).toString(),'WEBP');assert.ok(!seen.has(url));seen.add(url);bytes+=b.length;}
+ assert.equal(seen.size,8);assert.ok(bytes<400000);
+});

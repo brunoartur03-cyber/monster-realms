@@ -13,7 +13,10 @@ async function main(){
   await page.getByRole('button',{name:'Começar a testar'}).click({timeout:10000});
   await page.evaluate(()=>{PF.tutd=1;PF.c=300;PF.own={};PF.tp=4;PF.gq=0;SM=2;DEL='F';DK=loadDeck();pfSave();scr='lobby';render()});
   await page.getByRole('button',{name:/Campanha 0\/24/}).click();
-  assert.equal(await page.locator('.mr17-realm').count(),8);assert.equal(await page.locator('[data-k="mr17start"]:enabled').count(),1);
+  assert.equal(await page.locator('.mr17-realm').count(),8);
+  const landscapes=await page.evaluate(async()=>Promise.all(Object.values(MR17_REALM_ART).map(async url=>{const img=new Image();img.src=url;await img.decode();return [img.naturalWidth,img.naturalHeight]})));
+  assert.equal(landscapes.length,8);assert.ok(landscapes.every(([w,h])=>w>=240&&h>=150));
+  assert.equal(await page.locator('[data-k="mr17start"]:enabled').count(),1);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
   // Direct navigation to a locked stage is rejected.
   await page.evaluate(()=>act('mr17start',8));assert.equal(await page.evaluate(()=>scr),'campaign');

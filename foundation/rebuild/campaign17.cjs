@@ -1,4 +1,5 @@
 'use strict';
+const fs=require('node:fs'),path=require('node:path');
 // Campaign is a guest-only extension, with contiguous, versioned progress.
 const REALMS=[
  ['F','f','Cidadela das Brasas','🔥','aggro','A pressão inicial exige defender antes de atacar.',0,['Portões de Cinza','Forja Incandescente','Pyrra, Soberana das Chamas']],
@@ -62,10 +63,12 @@ function campaignDeck(stage,preset,cards){
  return Object.entries(d).flatMap(([id,n])=>Array(n).fill(id));
 }
 function patchCampaign(html){
+ const realmArt=JSON.parse(fs.readFileSync(path.join(__dirname,'campaign17-art.json'),'utf8'));
+ if(Object.keys(realmArt).length!==8||REALMS.some(r=>!/^data:image\/webp;base64,/.test(realmArt[r[0]])))throw Error('Missing campaign artwork');
  const once=(a,b)=>{const i=html.indexOf(a);if(i<0||html.indexOf(a,i+a.length)>=0)throw Error('Campaign marker changed: '+a.slice(0,100));html=html.slice(0,i)+b+html.slice(i+a.length)};
  // Pure helpers injected once in the guest rules, after all libraries and before profile boot.
  once('function pfSave(){',`
-const REALMS=${JSON.stringify(REALMS)},MISSIONS=${JSON.stringify(MISSIONS)};
+const REALMS=${JSON.stringify(REALMS)},MISSIONS=${JSON.stringify(MISSIONS)},MR17_REALM_ART=${JSON.stringify(realmArt)};
 ${normalizeCampaign.toString()}
 ${campaignStage.toString()}
 ${campaignReward.toString()}
@@ -153,7 +156,7 @@ function mr17Screen(A){
    const s=campaignStage(i*3+j),complete=s.index<p.frontier,open=s.index<=p.frontier;
    return '<div class="mr17-stage"><div class="mt-i"><small>'+(j===2?'CHEFE':j===1?'ELITE':'EXPLORAÇÃO')+' · '+mrDifficultyLabel(s.difficulty)+'</small><b>'+s.title+'</b><small>'+(complete?'✓ Concluído · repetição: 5 moedas':open?'Primeira vitória: '+s.coins+' moedas + XP'+(j===2?' + carta ou bônus':''):'Conclua o duelo anterior')+'</small></div><button class="mb" data-k="mr17start" data-i="'+s.index+'" '+(!open?'disabled':'')+'>'+(complete?'Repetir':open?'Duelar':'Bloqueado')+'</button></div>';
   }).join('');
-  return '<article class="mr17-realm '+(unlocked?'':'locked')+'" style="--realm:'+guardian.col+'"><div class="mr17-land" style="background-image:linear-gradient(0deg,#100e20,#100e2040),url('+bu(FIELDIMG[r[6]])+')"><img loading="lazy" alt="'+guardian.n+'" src="'+bu(CHI[r[1]].f)+'"><div><small>REINO '+(i+1)+(done?' · CONQUISTADO':unlocked?'':' · BLOQUEADO')+'</small><h2>'+r[3]+' '+r[2]+'</h2><p>'+r[5]+'</p></div></div>'+rows+'</article>';
+  return '<article class="mr17-realm '+(unlocked?'':'locked')+'" style="--realm:'+guardian.col+'"><div class="mr17-land" style="background-image:linear-gradient(0deg,#100e20ee,#100e2030),url('+bu(MR17_REALM_ART[r[0]])+')"><img loading="lazy" alt="'+guardian.n+'" src="'+bu(CHI[r[1]].f)+'"><div><small>REINO '+(i+1)+(done?' · CONQUISTADO':unlocked?'':' · BLOQUEADO')+'</small><h2>'+r[3]+' '+r[2]+'</h2><p>'+r[5]+'</p></div></div>'+rows+'</article>';
  }).join('');
  A.innerHTML=wrapM('Campanha','<div class="mr17-page">'+intro+warning+'<p class="mr17-note">Mesmas regras e recursos para ambos. Chefes usam cartas alternativas e IA veterana. Evolução PvE ativa; derrotas não geram recompensas.</p><div class="mr17-grid">'+realms+'</div>'+mr17Missions()+'</div>');
 }
