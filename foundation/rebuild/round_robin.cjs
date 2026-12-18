@@ -196,8 +196,8 @@ async function simulation(options){
    await runMatch(a,b,seed,1,'normal','custom',profile,0);
    await runMatch(b,a,seed,0,'normal','custom',profile,1);
   }
-  if(typeof campaignStage==='function')for(let index=0;index<24;index++)for(let i=0;i<keys.length;i++)for(let first=0;first<2;first++){
-   const stage=campaignStage(index),seed=(Math.imul(index+1,2654435761)^Math.imul(i+1,1597334677))>>>0;
+  if(typeof campaignStage==='function')for(let index=0;index<24;index++)for(let i=0;i<keys.length;i++)for(let k=0;k<3;k++)for(let first=0;first<2;first++){
+   const stage=campaignStage(index),seed=(Math.imul(index+1,2654435761)^Math.imul(i+1,1597334677)^Math.imul(k,2246822519))>>>0;
    await runMatch(keys[i],stage.guardian,seed,first,stage.difficulty,'campaign',String(index),-1,stage);
   }
   return {rows,cards,guardians:Object.fromEntries(keys.map(k=>[k,CHS[k].n]))};

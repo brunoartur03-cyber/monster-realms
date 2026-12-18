@@ -43,10 +43,10 @@ function campaignClaim(progress,id){
 }
 function campaignDeck(stage,preset,cards){
  const d={...preset};
- const replace=(id,candidates,count)=>{
+ const replace=(id,candidates,count,sameCost=true)=>{
   if(!cards[id])return;
   for(let j=0;j<count;j++){
-   const from=candidates.find(k=>d[k]>0&&cards[k]?.t===cards[id].t&&cards[k].c===cards[id].c);
+   const from=candidates.find(k=>d[k]>0&&cards[k]?.t===cards[id].t&&(!sameCost||cards[k].c===cards[id].c));
    if(!from||(d[id]||0)>=3)break;d[from]--;d[id]=(d[id]||0)+1;
   }
  };
@@ -54,7 +54,10 @@ function campaignDeck(stage,preset,cards){
  if(stage.tier>=1)replace(pre+'m0',mon,stage.tier);
  if(stage.tier===2){
   replace(pre+'m1',mon,2);
-  replace(pre+(stage.style==='guardian'?'ward':'spark'),[pre+'rai',pre+'luz'],2);
+  // Use the tested mixed suite. Its four extra total essence points buy tactical options, not free resources.
+  replace(pre+'ward',[pre+'luz'],2);
+  replace(pre+'spark',[pre+'chm'],2,false);
+  replace(pre+'rally',[pre+'rai'],2,false);
  }
  return Object.entries(d).flatMap(([id,n])=>Array(n).fill(id));
 }
@@ -77,6 +80,8 @@ function pfSave(){if(mr17Saving)return true;`);
  once('G.mrStyle=(mrSolo||G.mrTower)?MR_GUARDIANS[OPP]:null;','G.mrStyle=(mrSolo||G.mrTower)?MR_GUARDIANS[OPP]:null;if(mrStage){G.mrCampaign=mrStage;G.mrStyle=mrStage.style;G.mrDifficulty=mrStage.difficulty;G.mrCampaignElement=ELEM(DEL)}');
  once('G.mrStatsDone=true;const w=G.over===\'win\';','G.mrStatsDone=true;const w=G.over===\'win\';if(G.mrCampaign){mr17Settle(G,w);return}');
  // The campaign has explicit reward accounting, which never mixes with ranked/tower results.
+ once('return vis.length?strongest(vis).hp<=2:e.hp<=2;','return g.mrCampaign?.tier===2?mr17BossSkill(g,vis):vis.length?strongest(vis).hp<=2:e.hp<=2;');
+ once('const d=Math.max(1,Math.floor(atk(m)*mult(a.e,C[t.id].e))-guard(t));','const d=g.mrCampaign?mr151CombatDamage(m,t):Math.max(1,Math.floor(atk(m)*mult(a.e,C[t.id].e))-guard(t));');
  once('function ovHtml(){','function ovHtml(){if(G.mrCampaign)return mr17Result(G);');
  once('if(scr===\'mis\')return missionScreen(A);','if(scr===\'campaign\')return mr17Screen(A);if(scr===\'mis\')return missionScreen(A);');
  once('function metaAct(k,i){','function metaAct(k,i){if(mr17Act(k,i))return true;');
@@ -90,6 +95,14 @@ function pfSave(){if(mr17Saving)return true;`);
  once("state.textContent=(G.t===0?'Sua vez':'Vez da IA')","state.textContent=(G.mrCampaign?'Campanha '+(G.mrCampaign.index+1)+' · ':'')+(G.t===0?'Sua vez':'Vez da IA')");
  // Use a single verified save for coins, XP, statistics, reward card and milestone.
  once('function missionScreen(A){',`
+function mr17BossSkill(g,visible){
+ const p=g.p[1],e=g.p[0],m=strongest(visible);
+ const attackers=p.f.filter(a=>ready(a)&&!a.stuck&&(!a.def||(g.tc>=(a.bt||0)+2&&a.pmv!==g.tc)));
+ if(!m)return e.hp<=2||(canHitG(1)&&attackers.reduce((n,a)=>n+atk(a),0)>=e.hp-2)||g.tc>=12;
+ if(m.hp<=2)return true;
+ // Use the existing two-charge ability to set up a legal kill before attacking.
+ return attackers.some(a=>{const d=mr151CombatDamage(a,m);return d<m.hp&&d+2>=m.hp})||g.tc>=18;
+}
 function mr17Progress(){return normalizeCampaign(PF.camp17)}
 function mr17Transaction(change){
  const before=JSON.stringify(PF);

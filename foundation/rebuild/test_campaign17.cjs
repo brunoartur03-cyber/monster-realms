@@ -28,7 +28,7 @@ test('milestone claims are gated, one-time, and independently earned',()=>{
  let p=normalizeCampaign({frontier:24});for(const [id] of MISSIONS){const r=campaignClaim(p,id);assert.ok(r.coins>0&&r.xp>0);assert.equal(campaignClaim(r.progress,id),null);p=r.progress}
  assert.equal(Object.keys(p.claims).length,MISSIONS.length);
 });
-test('boss and elite sidegrades preserve 20/10 ratio, copy limit, cost curve and elemental identity',()=>{
+test('boss and elite sidegrades preserve 20/10 ratio, copy limit, monster cost curve and elemental identity',()=>{
  const {cards,free}=makeCatalog();
  for(const [el] of REALMS){
   const preset={};[0,1,2,3,3,4,5,6].forEach((c,i)=>{const id=el+'starter'+i;cards[id]={e:el,t:'m',c};preset[id]=i<4?3:2});
@@ -36,7 +36,7 @@ test('boss and elite sidegrades preserve 20/10 ratio, copy limit, cost curve and
   const curve=deck=>deck.reduce((r,id)=>(r[cards[id].c]=(r[cards[id].c]||0)+1,r),{});
   const baseline=Object.entries(preset).flatMap(([id,n])=>Array(n).fill(id));
   for(let tier=0;tier<3;tier++){const s={el,tier,style:'guardian'},d=campaignDeck(s,preset,cards);
-   assert.equal(d.length,30);assert.equal(d.filter(id=>cards[id].t==='m').length,20);assert.ok(d.every(id=>cards[id].e===el));assert.ok(d.every(id=>d.filter(x=>x===id).length<=3));assert.deepEqual(curve(d),curve(baseline));if(tier)assert.ok(d.includes('mr16'+el.toLowerCase()+'m0'));if(tier===2)assert.ok(d.includes('mr16'+el.toLowerCase()+'m1'));
+   assert.equal(d.length,30);assert.equal(d.filter(id=>cards[id].t==='m').length,20);assert.ok(d.every(id=>cards[id].e===el));assert.ok(d.every(id=>d.filter(x=>x===id).length<=3));assert.deepEqual(curve(d.filter(id=>cards[id].t==='m')),curve(baseline.filter(id=>cards[id].t==='m')));assert.equal(d.reduce((n,id)=>n+cards[id].c,0),baseline.reduce((n,id)=>n+cards[id].c,0)+(tier===2?4:0));if(tier)assert.ok(d.includes('mr16'+el.toLowerCase()+'m0'));if(tier===2){for(const role of ['m0','m1','ward','spark','rally'])assert.equal(d.filter(id=>id==='mr16'+el.toLowerCase()+role).length,2);}
   }
  }
 });
