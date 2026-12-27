@@ -169,7 +169,7 @@ function ascDeal(){
  }
 }
 function ascTrial(ids){
- if(scr!=='shop'||!ids.length||ids.length>5||TOW.on||RANK)return false;
+ if(scr!=='shop'||!ids.length||ids.length>5||new Set(ids).size!==ids.length||TOW.on||RANK)return false;
  const deck=Object.entries(DPRE[DEL]).flatMap(([id,n])=>Array(n).fill(id));
  for(const id of ids){
   if(!shopItems().some(it=>it.t==='card'&&it.id===id))return false;
@@ -192,11 +192,26 @@ function ascForge(id){
  const ok=mr17Transaction(()=>{PF.shardSpent=2*mr17Progress().frontier-ascShards()+cost;PF.own[id]=1});
  mr14Close();msg=ok?'Forjada · '+C[id].n:'Não foi possível salvar a forja.';render();return ok
 }
+// Temporary wish list. Does not touch PF, DK, or the storage namespace.
+const ascPlan=new Set();
+function ascList(){
+ const el=document.querySelector('.asc-plan');if(!el)return;
+ const items=shopItems().filter(it=>it.t==='card'&&ascPlan.has(it.id));
+ el.replaceChildren();el.hidden=!items.length;if(!items.length)return;
+ const price=items.reduce((sum,it)=>sum+(PF.own[it.id]?0:it.p),0);
+ const caption=document.createElement('b');caption.textContent='Treino personalizado · '+items.length+'/5';el.append(caption);
+ const cost=document.createElement('div');cost.textContent='Compras avulsas · '+price+' moedas · '+(PF.c>=price?'Saldo suficiente':'Faltam '+(price-PF.c));el.append(cost);
+ for(const it of items){
+  const b=document.createElement('button');b.textContent=it.n+' ×';b.setAttribute('aria-label','Remover '+it.n+' do treino');b.onclick=()=>{ascPlan.delete(it.id);ascList()};el.append(b)
+ }
+ const test=document.createElement('button');test.textContent='Testar combinação';test.className='asc-play';test.onclick=()=>ascTrial(items.map(it=>it.id));el.append(test);
+}
 function ascShop(host){
  const box=document.createElement('div');box.className='asc-shop';host.append(box);
  const el=ELEM(DEL),ids=MR16_CATALOG.paid.filter(k=>C[k].e===el);
- box.innerHTML='<img src="'+ascArts[11]+'" alt=""><div><b>Forja · '+ascShards()+' fragmentos</b><br>+2 por nova fase vencida. Abra uma carta para forjar ou treinar. Experimente as 5 cartas de '+EN[el]+' juntas na mão inicial.</div><button>Treinar grátis</button>';
+ box.innerHTML='<img src="'+ascArts[11]+'" alt=""><div><b>Forja · '+ascShards()+' fragmentos</b><br>+2 por nova fase vencida. Abra uma carta para forjar ou treinar. Treine com as 5 de '+EN[el]+' ou combine até 5 à escolha.</div><button>Treinar grátis</button>';
  box.querySelector('button').onclick=()=>ascTrial(ids);
+ const list=document.createElement('section');list.className='asc-plan';host.append(list);ascList();
 }
 function ascDetail(id,m,ctx,visual,info,actions){
  const c=C[id],base=mrBalanceCard(id),tag=document.createElement('span');
@@ -206,7 +221,11 @@ function ascDetail(id,m,ctx,visual,info,actions){
  const item=shopItems().find(it=>it.t==='card'&&it.id===id);if(!item)return;
  const row=document.createElement('div');row.className='asc-tools';const trial=document.createElement('button');trial.textContent='Testar grátis';trial.onclick=()=>ascTrial([id]);row.append(trial);
  if(!PF.own[id]){const cost=Math.ceil(item.p/40),x=document.createElement('button');x.textContent='Forjar · '+cost+' fragmentos';x.disabled=cost>ascShards();x.onclick=()=>ascForge(id);row.append(x)}
- actions.before(row);
+ const add=document.createElement('button'),saved=ascPlan.has(id);
+ add.className='asc-add';add.disabled=!saved&&ascPlan.size>=5;
+ add.textContent=saved?'Remover do treino':add.disabled?'Treino completo (5/5)':'+ Combinar no treino · '+ascPlan.size+'/5';
+ add.onclick=()=>{if(saved)ascPlan.delete(id);else if(ascPlan.size<5)ascPlan.add(id);mr14Close();ascList();document.querySelector('.asc-plan')?.scrollIntoView({block:'nearest'})};
+ actions.before(row,add);
 }
 function ascQuick(key=G?.quick){
  if(!ascKeys.includes(key)||!(scr==='lobby'||scr==='game'&&G?.over&&G.quick))return;

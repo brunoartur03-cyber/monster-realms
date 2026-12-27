@@ -25,11 +25,11 @@ async function main(){
    });
    for(const [width,height] of viewports){
     await page.setViewportSize({width,height});
-    const bounds=await page.evaluate(()=>{const app=document.querySelector('#app'),board=document.querySelector('.mr16-board'),hand=board.querySelector('.hand'),f=board.querySelector('.mr16-ally'),button=board.querySelector('.sb [data-k="end"]');return {width:innerWidth,body:document.body.getBoundingClientRect().width,app:app.getBoundingClientRect().width,board:board.clientWidth,scroll:document.documentElement.scrollWidth,handWidth:hand.clientWidth,cards:f.querySelectorAll('button').length,end:button.getBoundingClientRect().width}});
+    const bounds=await page.evaluate(()=>{const app=document.querySelector('#app'),board=document.querySelector('.mr16-board'),hand=board.querySelector('.hand'),f=board.querySelector('.mr16-ally'),button=board.querySelector('.sb [data-k="end"]');return {width:innerWidth,body:document.body.getBoundingClientRect().width,app:app.getBoundingClientRect().width,board:board.clientWidth,scroll:document.documentElement.scrollWidth,handWidth:hand.clientWidth,cards:f.querySelectorAll('button.mr16-field-card').length,asc:f.querySelectorAll('button.asc-bar').length,end:button.getBoundingClientRect().width}});
     assert.ok(Math.abs(bounds.body-width)<=2,engine+' body '+JSON.stringify(bounds));
     assert.ok(bounds.scroll<=width+2,engine+' horizontal overflow '+JSON.stringify(bounds));
     assert.ok(bounds.app>=Math.min(width-12,1100),engine+' app width '+JSON.stringify(bounds));
-    assert.equal(bounds.cards,1);assert.ok(bounds.handWidth>180&&bounds.end>=30,engine+' controls '+JSON.stringify(bounds));
+    assert.equal(bounds.cards,1);assert.equal(bounds.asc,1);assert.ok(bounds.handWidth>180&&bounds.end>=30,engine+' controls '+JSON.stringify(bounds));
     await page.locator('.mr16-ally .mr16-field-card').first().click();
     await page.getByRole('dialog').waitFor();
     assert.equal(await page.locator('.mr16-stat.hp b').innerText(),expected.hp);

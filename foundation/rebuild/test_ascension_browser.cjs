@@ -47,6 +47,14 @@ async function checkAscension(p,origin){
  await p.locator('.asc-shop').waitFor();await snap('shop');
  const profile=()=>p.evaluate(()=>JSON.stringify([PF.c,PF.st,PF.camp17,PF.own,DK]));
  const before=await profile();
+ for(const card of ['Raposa das Brasas','Dragão de Basalto']){
+  await button('Detalhes de '+card).click();await button(/Combinar no treino/).click();
+ }
+ assert.match(await p.locator('.asc-plan').innerText(),/300 moedas/);
+ await button('Testar combinação').click();
+ assert.equal(await p.evaluate(()=>['mr16fm0','mr16fm1'].every(id=>G.p[0].hand.includes(id))),true);
+ await p.evaluate(()=>{G.toss=null;busy=false;G.t=0;surrender();surrender()});await button('Voltar à loja').click();
+ assert.equal(await profile(),before);
  await button('Treinar grátis').click();
  assert.equal(await p.evaluate(()=>G.trial&&G.p[0].hand.length===5&&G.p[0].hand.every(id=>MR16_CATALOG.paid.includes(id))),true);
  await p.evaluate(()=>{G.toss=null;busy=false;G.t=0;surrender();surrender()});
