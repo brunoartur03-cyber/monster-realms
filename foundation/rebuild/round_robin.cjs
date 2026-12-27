@@ -40,7 +40,7 @@ async function simulation(options){
   const best=(a,score)=>a.map(m=>({t:m,s:score(m)})).sort((a,b)=>b.s-a.s)[0];
   const hitScore=(m,d)=>Math.min(d,m.hp)*1.6+(d>=m.hp?7+atk(m)+(m.def?0:atk(m)):0);
   if(id==='mr16ward'){const x=best(target,t=>Math.min(1,t.m.mh-t.m.hp)*1.6+(visible.length&&t.m.gb<2?1:0));return x&&x.s>=2?x:null}
-  if(id==='mr16spark'){const x=best(target,t=>hitScore(t.m,1)+(t.m.hp>1&&own.hand.length<=5?2:0));return x&&x.s>=2?x:null}
+  if(id==='mr16spark'){const x=best(target,t=>hitScore(t.m,1)+(t.m.hp>1&&own.hand.length<=3?2:0));return x&&x.s>=2?x:null}
   if(id==='mr16rally'){const s=own.f.slice().sort((a,b)=>(b.mh-b.hp)-(a.mh-a.hp)).slice(0,2).reduce((n,m,i)=>n+(i===0?1.6:0)+Math.min(1,m.mh-m.hp)*1.5,0);return own.f.length>=2?{s,t:null}:null}
   const dmg={chm:2,rai:3,gel:2,pil:4,dre:2}[id];
   if(dmg){
@@ -73,6 +73,7 @@ async function simulation(options){
  }
  function visibleForPulse(e){return e.hp<=2||e.f.some(m=>!m.veil&&m.hp<=2)}
  function policy(i){
+  if(typeof ascAuto==="function")ascAuto(i);
   const p=G.p[i],e=G.p[1-i],k=i?OPP:CHR;
   for(let actions=0;actions<14&&!G.over;actions++){
    const x=[];
@@ -99,6 +100,7 @@ async function simulation(options){
   for(const m of order){
    if(G.over)break;
    if(!p.f.includes(m)||!ready(m)||m.stuck)continue;
+   if(m.ember&&!m.def&&G.tc>=(m.bt||0)+2&&m.pmv!==G.tc&&m.hp<=2){m.def=true;m.pmv=G.tc;continue}
    const movable=G.tc>=(m.bt||0)+2&&m.pmv!==G.tc;
    if(m.def&&!movable)continue;
    const choices=e.f.map(t=>{
@@ -230,7 +232,7 @@ async function main(){
  const customRates=Object.entries(group(custom,'profile')).map(([profile,rows])=>({profile,matches:rows.length,rate:100*rows.filter(r=>r.winner===r.customSide).length/rows.length}));
  const campaignRates=Object.entries(group(campaign,'difficulty')).map(([difficulty,rows])=>({difficulty,matches:rows.length,playerRate:100*rows.filter(r=>r.winner===0).length/rows.length}));
  const relations=Object.entries(group(result.rows,'relation')).map(([relation,rows])=>({relation,matches:rows.length,rate:100*rows.filter(r=>r.winner===0).length/rows.length}));
- console.log('ROUND_ROBIN '+JSON.stringify({relations,campaignRates,mode:process.env.MR_REFINEMENT==='0'?'15.0':process.env.MR_COLLECTION==='0'?'15.1':'17.0',comparison,seeds,matrix,customRates}));
+ console.log('ROUND_ROBIN '+JSON.stringify({relations,campaignRates,mode:process.env.MR_REFINEMENT==='0'?'15.0':process.env.MR_COLLECTION==='0'?'15.1':'17.1',comparison,seeds,matrix,customRates}));
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
 }
 main().catch(e=>{console.error(e);process.exitCode=1});

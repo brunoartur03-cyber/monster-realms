@@ -51,7 +51,7 @@ function accHtml(){return '<div class="mt-c"><div class="mt-i"><b>Modo convidado
  };
 })();</script></body>`.replace('rk[csqt p]','rk[csqtp]'));
  for(const forbidden of ['ftzlgvnrymvvynlgmooi','disabledbeta.supabase.co','guest-preview.invalid','sb_publishable_disabled','https://cdn.jsdelivr.net/npm/@supabase'])if(html.includes(forbidden))throw Error('Referência externa não permitida: '+forbidden);
- if(experience){html=require('./experience.cjs').patchExperience(html);html=require('./polish14.cjs').patchPolish(html,{tower});if(progression){html=require('./progression15.cjs').patchProgression(html);if(refinement){html=require('./refinement151.cjs').patchRefinement(html);if(collection){html=require('./collection16.cjs').patchCollection(html);html=require('./responsive16.cjs').patchResponsive(html);if(visuals)html=require('./visual161.cjs').patchVisual(html);if(campaign)html=require('./campaign17.cjs').patchCampaign(html);}}}}validate(html);return html;
+ if(experience){html=require('./experience.cjs').patchExperience(html);html=require('./polish14.cjs').patchPolish(html,{tower});if(progression){html=require('./progression15.cjs').patchProgression(html);if(refinement){html=require('./refinement151.cjs').patchRefinement(html);if(collection){html=require('./collection16.cjs').patchCollection(html);html=require('./responsive16.cjs').patchResponsive(html);if(visuals)html=require('./visual161.cjs').patchVisual(html);if(campaign){html=require('./campaign17.cjs').patchCampaign(html);if(visuals)html=require('./ascension.cjs').patchAscension(html);}}}}}validate(html);return html;
 }
 function createGuestDist(raw,out,assets=root,options){
  const source=guestHTML(raw,options);
@@ -61,7 +61,7 @@ function createGuestDist(raw,out,assets=root,options){
  fs.writeFileSync(path.join(out,'index.html.gz'),zlib.gzipSync(html,{level:6}));
  fs.writeFileSync(path.join(out,'index.html.br'),zlib.brotliCompressSync(html,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:5}}));
  for(const f of ['icon-192.png','icon-512.png','apple-touch-icon.png'])if(fs.existsSync(path.join(assets,f)))fs.copyFileSync(path.join(assets,f),path.join(out,f));
- const manifest={name:label,short_name:'MR Beta 17',start_url:'/',scope:'/',display:'standalone',background_color:'#120c28',theme_color:'#120c28',icons:[192,512].filter(n=>fs.existsSync(path.join(out,'icon-'+n+'.png'))).map(n=>({src:'/icon-'+n+'.png',sizes:n+'x'+n,type:'image/png'}))};
+ const manifest={name:label,short_name:'MR Beta 17.1',start_url:'/',scope:'/',display:'standalone',background_color:'#120c28',theme_color:'#120c28',icons:[192,512].filter(n=>fs.existsSync(path.join(out,'icon-'+n+'.png'))).map(n=>({src:'/icon-'+n+'.png',sizes:n+'x'+n,type:'image/png'}))};
  fs.writeFileSync(path.join(out,'manifest.webmanifest'),JSON.stringify(manifest));
  fs.writeFileSync(path.join(out,'privacidade.html'),'<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Privacidade — Monster Realms Beta 17</title><body><h1>Privacidade do beta</h1><p>O progresso e o nick ficam armazenados no navegador neste modo convidado. Não há login, conta, sincronização de progresso ou partidas online neste ambiente. O provedor de hospedagem pode processar metadados técnicos das requisições para entregar o site.</p><p><a href="/">Voltar ao jogo</a></p></body></html>');
  console.log('Guest beta built; HTML bytes:',Buffer.byteLength(html),'(gzip:',fs.statSync(path.join(out,'index.html.gz')).size,', br:',fs.statSync(path.join(out,'index.html.br')).size,') · media:',files,'files /',bytes,'bytes');

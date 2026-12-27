@@ -47,6 +47,7 @@ async function main(){
   await page.setViewportSize({width:1440,height:900});await page.getByRole('button',{name:/Campanha 3\/24/}).click();assert.equal(await page.locator('[data-k="mr17start"]:enabled').count(),4);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
   assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
+  await require("./test_ascension_browser.cjs").checkAscension(await browser.newPage({viewport:{width:390,height:844},hasTouch:true}),origin);
   console.log('CAMPAIGN17 PASS: mobile + desktop, locked stage, actual battle settlement, replay, loss, boss, one-time claim, failed save rollback, reload and original tower preservation.');
  }finally{if(browser)await browser.close();if(server)await new Promise(r=>server.close(r));fs.rmSync(dir,{recursive:true,force:true})}
 }

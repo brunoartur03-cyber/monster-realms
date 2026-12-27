@@ -3,7 +3,7 @@
 // Pure helpers shared by runtime and regression tests.
 function elementalStep(attack, favorable, remainder=0){
  const charge=favorable?Math.max(0,attack)+remainder:remainder;
- return {bonus:favorable?Math.floor(charge/10):0,remainder:favorable?charge%10:remainder};
+ return {bonus:favorable?Math.floor(charge/20):0,remainder:favorable?charge%20:remainder};
 }
 function recommendDeck(cards,deck,available,preset){
  const result={};
@@ -36,7 +36,7 @@ function legalDeck(cards,deck,available){
 function patchRefinement(html){
  const once=(a,b)=>{const i=html.indexOf(a);if(i<0||html.indexOf(a,i+a.length)>=0)throw Error('15.1 marker changed: '+a.slice(0,90));html=html.slice(0,i)+b+html.slice(i+a.length)};
  once("const mult=(a,d)=>{a=ELEM(a);d=ELEM(d);if(a==='N'||d==='N'||a===d)return 1;const w=(ADV[a]||[]).includes(d),l=(ADV[d]||[]).includes(a);return w?1.15:l?1/1.15:1};",
- "const mult=(a,d)=>{a=ELEM(a);d=ELEM(d);if(a==='N'||d==='N'||a===d)return 1;return (ADV[a]||[]).includes(d)?1.1:1};");
+ "const mult=(a,d)=>{a=ELEM(a);d=ELEM(d);if(a==='N'||d==='N'||a===d)return 1;return (ADV[a]||[]).includes(d)?1.05:1};");
  once('function mr15Stats(c,id){',`
 ${elementalStep.toString()}
 ${recommendDeck.toString()}
@@ -72,7 +72,7 @@ function mr15Stats(c,id){`);
  if(mon!==20||spells!==10){const b=document.createElement('button');b.type='button';b.className='mb';b.textContent='Ajustar para 20 / 10';b.onclick=()=>{const next=recommendDeck(C,DK,dks(),DPRE[DEL]);if(!next)return;DK=next;saveDeck();render()};summary.appendChild(b)}
  `);
  once('🔥 Fogo vence ❄️ Gelo e 🌿 Floresta · ❄️ Gelo vence ⚡ Raio · ⚡ Raio vence 🌑 Sombra (Trevas) · 🌑 Sombra vence ✨ Luz · ✨ <b>Luz é o ponto fraco das Trevas</b> e também vence 🔥 Fogo · 💧 <b>Água é o ponto fraco do Fogo</b> e vence 🪨 Terra · 🪨 Terra vence 🌿 Floresta · 🌿 Floresta vence 💧 Água. Luz e Sombra são fortes uma contra a outra. Atacar com vantagem causa <b>50% a mais</b> de dano; em desvantagem, causa <b>25% a menos</b>.',
- '🔥 Fogo → ❄️ Gelo → ⚡ Raio → 🌑 Sombra → ✨ Luz → 🪨 Terra → 🌿 Floresta → 💧 Água → 🔥 Fogo. Cada elemento vence o seguinte. Ataques favoráveis acumulam <b>10% do ataque</b>: a cada 10 pontos acumulados, causa-se 1 de dano adicional. Não há penalidade no ataque do elemento mais fraco. Cartas neutras e ataques diretos ao Guardião não recebem bônus. Se os dois Guardiões perderem simultaneamente, vence quem estava defendendo (fora do próprio turno).');
+ '🔥 Fogo → ❄️ Gelo → ⚡ Raio → 🌑 Sombra → ✨ Luz → 🪨 Terra → 🌿 Floresta → 💧 Água → 🔥 Fogo. Cada elemento vence o seguinte. Ataques favoráveis acumulam <b>5% do ataque</b>. A cada 20 pontos acumulados, causa-se 1 de dano adicional. Não há penalidade no ataque do elemento mais fraco. Cartas neutras e ataques diretos ao Guardião não recebem bônus. Se os dois Guardiões perderem simultaneamente, vence quem estava defendendo (fora do próprio turno).');
  once('</head>','<style>.mr151-advice{font-size:12px;color:#d5c6eb;margin:6px 0}</style></head>');
  return html;
 }
