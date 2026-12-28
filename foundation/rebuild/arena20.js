@@ -29,7 +29,12 @@ function mr20Mount(){
   pause.setAttribute('aria-label',pause.title);
   pause.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pause.click()}}
  }
- if(!TH||board.classList.contains('mr13-tactical'))return;
+ if(!TH){
+  const mode=board.querySelector('.mr13-toggle');
+  if(mode){mode.textContent='Tático 2D';mode.setAttribute('aria-label','Modo tático ativo. 3D indisponível neste navegador.')}
+  return
+ }
+ if(board.classList.contains('mr13-tactical'))return;
  const enemy=board.querySelector('.mr16-enemy'),ally=board.querySelector('.mr16-ally');
  if(!enemy||!ally)return;
  board.classList.add('immersive');
@@ -54,7 +59,6 @@ function mr20Mount(){
   zone.querySelectorAll('.mr16-field-card').forEach((button,i)=>{
    const m=G.p[side].f[i],live=button.querySelector('.mr16-live');
    button.dataset.slot=i;button.dataset.side=side;
-   button.querySelector('img')?.remove();
    live.replaceChildren();
    for(const [key,val] of [['life','♥ '+m.hp],['power','⚔ '+atk(m)],['armor','🛡 '+guard(m)]]){
     const span=document.createElement('span');span.className=key;span.textContent=val;live.append(span)
@@ -87,9 +91,6 @@ function mr20Mount(){
  }
  const log=board.querySelector('.bub');
  if(!G.over&&G.p[0].f.some(mr20Can)&&!sel&&/^Sua vez[!.]?$/.test(G.log))log.textContent='Arraste um monstro com ↑ até o alvo ou toque para inspecionar.';
- // The event layer must use the new camera, including on a killing blow.
- mr20Layout(TH,true);
- mr20Burst(a)
 }
 function mr20Camera(T){
  const c=T.cam,aspect=c.aspect||1;
