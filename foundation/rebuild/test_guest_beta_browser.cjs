@@ -1,4 +1,5 @@
 'use strict';
+const {waitGuestView}=require('./wait_guest_view.cjs');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {createGuestDist}=require('./guest-beta.cjs'),{createServer}=require('./guest-server.cjs');
@@ -15,7 +16,7 @@ async function main(){
   page.on('pageerror',e=>errors.push(e.message));
   await context.route('**/*',r=>{const url=new URL(r.request().url());if(url.origin===origin)return r.continue();external.push(url.origin);return r.abort()});
   await page.goto(origin,{waitUntil:'load',timeout:60000});
-  await page.waitForFunction(()=>typeof mrPerfHub!=='undefined'&&document.querySelector('#app')?.childElementCount,{},{timeout:45000});
+  await waitGuestView(page,()=>typeof mrPerfHub!=='undefined'&&document.querySelector('#app')?.childElementCount,45000);
   await page.getByRole('button',{name:'Começar a testar'}).click({timeout:10000});
   const progression=await page.evaluate(()=>{
    const ratios=Object.values(DPRE).map(d=>Object.entries(d).reduce((a,[id,n])=>{a[C[id].t==='m'?0:1]+=n;return a},[0,0]));
@@ -63,7 +64,7 @@ async function main(){
    return {guest,denied,rpcDenied,saved,isolated};
   });
   assert.deepEqual(data,{guest:true,denied:true,rpcDenied:true,saved:true,isolated:true});
-  await page.waitForFunction(()=>TH?.objs?.length===2&&document.querySelector('#stage')?.isConnected,{},{timeout:30000});
+  await waitGuestView(page,()=>TH?.objs?.length===2&&document.querySelector('#stage')?.isConnected,30000);
   const battle=await page.evaluate(()=>({cards:G.p[0].f.length+G.p[1].f.length,turn:G.tc,quality:mrPerfQuality(),mode:G.mrDifficulty}));
   assert.equal(battle.cards,2);assert.equal(battle.turn,5);assert.equal(battle.quality,1);assert.ok(battle.mode);
   await page.locator('.mr14-inspect-toggle').click();
@@ -76,7 +77,7 @@ async function main(){
   assert.equal(tower.tower,true);assert.deepEqual(tower.hands,[5,5]);
   assert.deepEqual([tower.dif.e,tower.dif.a,tower.dif.d],[0,0,0]);assert.equal(tower.difficulty,'normal');
   await page.reload({waitUntil:'load',timeout:60000});
-  await page.waitForFunction(()=>typeof PF!=='undefined'&&PF.nick==='TesteBeta'&&document.querySelector('#app')?.childElementCount);
+  await waitGuestView(page,()=>typeof PF!=='undefined'&&PF.nick==='TesteBeta'&&document.querySelector('#app')?.childElementCount);
   assert.equal(await page.evaluate(()=>MRStorage.owner),'guest');assert.equal(await page.evaluate(()=>mr15Upgrade('cin')),1);
   assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
   console.log('Guest beta mobile Chromium: PASS — real game, isolated local save, CSP and no external requests.');

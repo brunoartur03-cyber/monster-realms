@@ -1,4 +1,5 @@
 'use strict';
+const {waitGuestView}=require('./wait_guest_view.cjs');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
 const {chromium}=require('playwright'),{createGuestDist}=require('./guest-beta.cjs'),{createServer}=require('./guest-server.cjs');
 async function main(){
@@ -12,7 +13,7 @@ async function main(){
   let startup=true;
   page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(startup)initial.push({url:r.url(),size:Number(r.headers()['content-length']||0),code:r.status()});if(r.status()>=400)failed.push(r.url()+' '+r.status())});
   await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():(outside.push(r.request().url()),r.abort()));
-  await page.goto(origin,{waitUntil:'load',timeout:60000});await page.waitForFunction(()=>document.querySelector('#app')?.childElementCount);
+  await page.goto(origin,{waitUntil:'load',timeout:60000});await waitGuestView(page,()=>document.querySelector('#app')?.childElementCount);
   await page.waitForLoadState('networkidle');startup=false;
   assert.ok(!initial.some(r=>r.url.endsWith('.mp4')),'opening movie must not download automatically');
   assert.equal(await page.locator('#intro').count(),0);const transfer=initial.reduce((s,r)=>s+r.size,0);
@@ -33,7 +34,7 @@ async function main(){
   const shapes=await page.evaluate(()=>Object.keys(MR16_CATALOG.cards).filter(id=>C[id].t==='m').map(id=>{const g=buildX(id);let count=0;g.traverse(o=>{if(o.isMesh)count++});const kind=g.userData.mr161Model;mrPerfDispose([g]);return {id,kind,count}}));
   assert.equal(new Set(shapes.map(x=>x.kind)).size,16);assert.ok(shapes.every(x=>x.count>=10&&x.count<=100));
   await page.evaluate(()=>{PF.gq=1;PF.gqa=0;PF.efx=0;DEL='F';DK=loadDeck();init(false);G.toss=null;G.t=0;G.tc=5;busy=false;G.p[0].f=[mk('mr16fm0'),mk('mr16fm1')];G.p[1].f=[mk('mr16im0'),mk('mr16im1')];render()});
-  await page.waitForFunction(()=>TH?.objs?.filter(g=>g.userData.mr161Model).length===4,{},{timeout:30000});
+  await waitGuestView(page,()=>TH?.objs?.filter(g=>g.userData.mr161Model).length===4,30000);
   const models=await page.evaluate(()=>({count:TH.objs.length,kinds:TH.objs.map(g=>g.userData.mr161Model),calls:TH.r.info.render.calls}));
   assert.equal(models.count,4);assert.ok(models.calls>0);
   const champions=await page.evaluate(()=>KEYS.map(key=>{
