@@ -123,6 +123,7 @@ async function main(){
     assert.match(await page.getByRole('dialog').innerText(),/Raposa das Brasas/);await page.getByRole('button',{name:'Fechar detalhes'}).click();
     await page.reload({waitUntil:'load',timeout:60000});await page.waitForFunction(()=>PF?.own?.mr16fm0===1);
     assert.equal(await page.evaluate(()=>PF.c),380);
+    await require("./test_arena20_browser.cjs")(page);
    }
    assert.deepEqual(external,[],engine+' external requests');assert.deepEqual(errors,[],engine+' page errors');
    await context.close();await browser.close();browser=null;

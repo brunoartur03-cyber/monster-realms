@@ -52,7 +52,7 @@ function patchAscension(html){
  const rankEnd=html.indexOf('</script>',rankStart);
  if(rankStart<0||rankEnd<0||!html.slice(rankStart,rankEnd).includes('ONLINE EM BREVE'))throw Error('Lobby ranking hook changed');
  edit(html.slice(rankStart,rankEnd+9),'');
- before('<button class="mr17-entry" data-k="campaign">','<button type="button" class="asc-entry"><img alt="" src="${ascBook[CHR][4].art}"><span><small>BETA 19.1 • NOVO</small><b>Ascensão dos Guardiões</b><span>Ecos dos Titãs</span></span><strong>›</strong></button>');
+ before('<button class="mr17-entry" data-k="campaign">','<button type="button" class="asc-entry"><img alt="" src="${ascBook[CHR][4].art}"><span><small>BETA 20 • NOVO</small><b>Ascensão dos Guardiões</b><span>Arena Imersiva</span></span><strong>›</strong></button>');
  before('<div class="lhud"><div class="lav" data-k="chr" title="Trocar Guardião"', '<nav class="asc-dock" aria-label="Acesso rápido">${[0,1,3,4,5].map(j=>`<button type="button" data-k="${LOCS[j][0]}" aria-label="Abrir ${j===3?"Baralho":LOCS[j][1]}" class="${j===LOCI?"here":""}"><span aria-hidden="true">${LOCS[j][2]}</span>${j===3?"Baralho":LOCS[j][1]}</button>`).join("")}</nav>');
  before("const el=document.getElementById('loc');let sx=null;","A.querySelector('.asc-entry').onclick=()=>ascShow(true);");
  edit("if(!gd&&!legalDeck(C,DK,dks()))", "if(!gd&&!ascLoan&&!legalDeck(C,DK,dks()))");
@@ -63,7 +63,7 @@ function patchAscension(html){
  before("if(G.mrCampaign)return mr17Result(G);", "if(G.trial)return '<h2>Treino concluído</h2><p>Sem custo ou recompensas. Seu baralho foi preservado.</p><button data-k=\"shop\">Voltar à loja</button><button data-k=\"menu\">Menu</button>';");
  edit("heading.textContent='Catálogo de cartas';host.appendChild(heading);","heading.textContent='Catálogo de cartas';host.appendChild(heading);ascShop(host);");
  edit("function screen(){document.getElementById('app')","function screen(){if(scr!=='lobby')ascCleanup();document.getElementById('app')");
- edit('<div class="askp"><div class="askt">Monster Realms · Beta 19.1</div>', '<div class="askp"><div class="asc-hero" style="background-image:url('+arts[2]+')"><span>MONSTER REALMS</span></div><div class="askt">Ecos dos Titãs</div>');
+ edit('<div class="askp"><div class="askt">Monster Realms · Beta 20</div>', '<div class="askp"><div class="asc-hero" style="background-image:url('+arts[2]+')"><span>MONSTER REALMS</span></div><div class="askt">Arena Imersiva</div>');
  edit('function cutIn(i,id){', "function cutIn(i,id){if(G?.mrDifficulty||C[id].asc||PF.efx===0||matchMedia('(prefers-reduced-motion: reduce)').matches)return;");
  edit("if(scr!=='lobby')ascCleanup();","if(scr!=='lobby')ascCleanup();document.querySelectorAll('.mr14-reveal,.cut').forEach(x=>x.remove());");
  edit("r.first?'Primeira vitória!'","r.first?'Primeira vitória! +2 fragmentos'");
