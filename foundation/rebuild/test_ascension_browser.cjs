@@ -54,6 +54,36 @@ async function checkAscension(p,origin){
   },side);
   assert.deepEqual(stats,[0,2,0,1,1]);
  }
+ // Actual summon pipeline, both seats, cost, uniqueness and duration.
+ const powers=await p.evaluate(()=>{
+  const checked=[];
+  for(const side of [0,1])for(const key of KEYS){
+   G.quick=OPP=key;G.t=side;busy=false;G.toss=null;G.over=false;
+   G.mrCampaign=G.land=PS=sel=pend=null;
+   const a=G.p[side],b=G.p[1-side];
+   a.rites={called:false,mon:3,spells:2,trap:-1};b.rites={trap:-1};
+   const ally=Object.assign(mk('mr16fm1'),{sleep:false,hp:3});
+   const foe=Object.assign(mk('mr16fm1'),{sleep:false,hp:3});
+   a.f=[ally];b.f=[foe];a.hp=b.hp=20;a.ess=8;a.hand=[];a.deck=['mr16fm1','mr16fm0'];
+   const attack=atk(ally),other=atk(foe);
+   if(!ascUse(side,4)||a.ess!==2||a.f.length!==2)throw Error('summon '+key);
+   const m=a.f[1];a.ess=8;
+   if(!m.awakened||ascUse(side,4)||a.ess!==8)throw Error('repeated '+key);
+   wakeResolve(side,m);
+   const ok={m:ally.gb===1&&ally.veil===1,o:a.hand.length===1,f:b.hp===18,
+    i:atk(foe)===other-1,h:a.hp===23,v:foe.hp===2,b:ally.gb===1&&m.gb===0,
+    w:a.hp===21&&ally.hp===4,r:m.gb===2,z:atk(ally)===attack+1,l:a.hp===21&&b.hp===19};
+   if(!ok[key])throw Error('power '+key+' side '+side);
+   wakeExpire(1-side);
+   if(atk(ally)!==attack||atk(foe)!==other-(key==='i'?1:0))throw Error('duration '+key);
+   wakeExpire(side);
+   if(atk(foe)!==other)throw Error('expiry '+key);
+   checked.push(key);
+  }
+  delete G.quick;
+  return checked;
+ });
+ assert.equal(powers.length,22);
  await p.evaluate(()=>{scr='shop';render()});
  await p.locator('.asc-shop').waitFor();await snap('shop');
  const profile=()=>p.evaluate(()=>JSON.stringify([PF.c,PF.st,PF.camp17,PF.own,DK]));

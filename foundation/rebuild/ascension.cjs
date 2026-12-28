@@ -10,12 +10,26 @@ function patchAscension(html){
   html=html.slice(0,j)+b+html.slice(j+a.length);
  }
  function before(a,b){edit(a,b+'\n'+a)}
- before('var mr17Saving=false;', 'const ascArts='+JSON.stringify(arts)+';\n'+read('ascension.js'));
- before('</body>','<style>'+read('ascension.css')+'</style>');
+ before('var mr17Saving=false;', 'const ascArts='+JSON.stringify(arts)+';\n'+read('awakening18.js')+'\n'+read('ascension.js'));
+ before('</body>','<style>'+read('ascension.css')+read('awakening18.css')+'</style>');
  // All beta decks share Judgment. Keep resolver, display and AI in sync.
  edit("jus:{n:'Julgamento',t:'s',e:'H',c:3,x:'2 de dano a todos os monstros inimigos e cura 2 do seu Guardião'", "jus:{n:'Julgamento',t:'s',e:'H',c:3,areaDamage:1,x:'Causa 1 de dano a cada monstro inimigo e cura 2 de vida do seu Guardião.'");
  edit("kind==='jus'){G.p[1-i].f.forEach(m=>{m.hp-=2;", "kind==='jus'){G.p[1-i].f.forEach(m=>{m.hp-=C.jus.areaDamage;");
  edit("const dmg=id==='des'?1:2;", "const dmg=id==='des'?1:id==='jus'?C.jus.areaDamage:2;");
+ edit("if(id==='cha')return p.hand.length<=4?{s:2}:false;", "if(id==='cha')return wakeVeteran(G)?(p.hand.length<=5&&p.deck.length>=2?{s:7}:false):p.hand.length<=4?{s:2}:false;");
+ edit("if(mrAiCurrent(g0,turn)&&mrAiSkillWanted(g0))","if(mrAiCurrent(g0,turn)&&(mrAiSkillWanted(g0)||(wakeVeteran(g0)&&AU[1][0]<2&&e.f.some(x=>!x.veil&&x.hp<=2))))");
+ edit('T.ru.visible=false;','T.ru.visible=true;T.ru.material.opacity=.97;');
+ edit('drawRune(m.image,th.ru,th.st);','wakeFloor(m.image);');
+ edit('if(T.ru&&motion)T.ru.rotation.z+=dt*.08;','if(T.ru)T.ru.rotation.z=0;');
+ edit('function buildX(id){const c=C[id];','function buildX(id){const c=C[id];if(c.asc)return wakeChampion(c);');
+ edit("small.textContent=(side?'Adversário':'Você')+' · '+label;", "small.textContent=(side?'Adversário':'Você')+' · '+(C[id].asc?wakePowers[C[id].guardian][0]:label);");
+ edit("if(m.ember)b.classList.add('asc-mark');","if(m.ember)b.classList.add('asc-mark');if(m.wakeFrost)b.classList.add('wake-frost');");
+ edit("m.stuck||m.frozen?'Congelado':m.def?'Defesa':m.sleep?'Invocado':m.acted?'Já agiu':'Pronto';", "m.stuck||m.frozen?'Congelado':m.wakeFrost?'Geada −1':m.def?'Defesa':m.sleep?'Invocado':m.acted?'Já agiu':'Pronto';");
+ before("if(cc.sd){const e=G.p[1-i].f.filter", "if(cc.asc)wakeResolve(i,p.f.find(m=>m.id===id&&!m.awakened));");
+ edit("if(early&&empty>=3)s+=c.c<=2?3:0;", "if(wakeVeteran(g))s+=c.a*.6+(c.sr&&p.hand.length<8&&p.deck.length?2:0);else if(early&&empty>=3)s+=c.c<=2?3:0;");
+ edit("const d=g.mrCampaign?mr151CombatDamage(m,t):", "if(wakeVeteran(g)){best=Math.max(best,wakeThreat(m,t,enemy));continue}const d=g.mrCampaign?mr151CombatDamage(m,t):");
+ edit("s:g0.mrDifficulty==='hard'?mrHardAttackScore(m,t,d,cd,e)", "s:wakeVeteran(g0)?wakeThreat(m,t,e):g0.mrDifficulty==='hard'?mrHardAttackScore(m,t,d,cd,e)");
+ before("if(e.amount>0&&(e.kind==='damage'||e.kind==='heal'))","wakeImpact(layer,e,to,age);");
  before('if(MR15_BASE[id])return MR15_BASE[id];','if(c.asc)return c;');
  before('if(MR161_SPELL_ART[id])return MR161_SPELL_ART[id];','if(C[id]?.asc)return C[id].art;');
  edit('if(!mrPending)(G.p[s].gy','if(!mrPending&&!C[m.id].asc)(G.p[s].gy');
@@ -38,7 +52,7 @@ function patchAscension(html){
  const rankEnd=html.indexOf('</script>',rankStart);
  if(rankStart<0||rankEnd<0||!html.slice(rankStart,rankEnd).includes('ONLINE EM BREVE'))throw Error('Lobby ranking hook changed');
  edit(html.slice(rankStart,rankEnd+9),'');
- before('<button class="mr17-entry" data-k="campaign">','<button type="button" class="asc-entry"><img alt="" src="${ascBook[CHR][4].art}"><span><small>BETA 17.1 • NOVO</small><b>Ascensão dos Guardiões</b><span>Conhecer os Ancestrais</span></span><strong>›</strong></button>');
+ before('<button class="mr17-entry" data-k="campaign">','<button type="button" class="asc-entry"><img alt="" src="${ascBook[CHR][4].art}"><span><small>BETA 18 • NOVO</small><b>Ascensão dos Guardiões</b><span>Despertar dos Reinos</span></span><strong>›</strong></button>');
  before('<div class="lhud"><div class="lav" data-k="chr" title="Trocar Guardião"', '<nav class="asc-dock" aria-label="Acesso rápido">${[0,1,3,4,5].map(j=>`<button type="button" data-k="${LOCS[j][0]}" aria-label="Abrir ${j===3?"Baralho":LOCS[j][1]}" class="${j===LOCI?"here":""}"><span aria-hidden="true">${LOCS[j][2]}</span>${j===3?"Baralho":LOCS[j][1]}</button>`).join("")}</nav>');
  before("const el=document.getElementById('loc');let sx=null;","A.querySelector('.asc-entry').onclick=()=>ascShow(true);");
  edit("if(!gd&&!legalDeck(C,DK,dks()))", "if(!gd&&!ascLoan&&!legalDeck(C,DK,dks()))");
@@ -49,7 +63,7 @@ function patchAscension(html){
  before("if(G.mrCampaign)return mr17Result(G);", "if(G.trial)return '<h2>Treino concluído</h2><p>Sem custo ou recompensas. Seu baralho foi preservado.</p><button data-k=\"shop\">Voltar à loja</button><button data-k=\"menu\">Menu</button>';");
  edit("heading.textContent='Catálogo de cartas';host.appendChild(heading);","heading.textContent='Catálogo de cartas';host.appendChild(heading);ascShop(host);");
  edit("function screen(){document.getElementById('app')","function screen(){if(scr!=='lobby')ascCleanup();document.getElementById('app')");
- edit('<div class="askp"><div class="askt">Monster Realms · Beta 17</div>', '<div class="askp"><div class="asc-hero" style="background-image:url('+arts[2]+')"><span>MONSTER REALMS</span></div><div class="askt">Ascensão dos Guardiões</div>');
+ edit('<div class="askp"><div class="askt">Monster Realms · Beta 18</div>', '<div class="askp"><div class="asc-hero" style="background-image:url('+arts[2]+')"><span>MONSTER REALMS</span></div><div class="askt">Despertar dos Reinos</div>');
  edit('function cutIn(i,id){', "function cutIn(i,id){if(C[id].asc||PF.efx===0||matchMedia('(prefers-reduced-motion: reduce)').matches)return;");
  edit("if(scr!=='lobby')ascCleanup();","if(scr!=='lobby')ascCleanup();document.querySelectorAll('.mr14-reveal,.cut').forEach(x=>x.remove());");
  edit("r.first?'Primeira vitória!'","r.first?'Primeira vitória! +2 fragmentos'");
@@ -59,6 +73,6 @@ function patchAscension(html){
  edit("const P=TUT_PAGES(),n=P.length", "const P=TUT_PAGES();P.splice(1,0,['Ascensão dos Guardiões','No seu campo, toque em <b>Ascensão</b>. Invoque três monstros e use duas magias para liberar um Ancestral de custo 6. Você também pode preparar uma reação e ativar um terreno por duelo. No lobby, abra a galeria para treinar.']);const n=P.length");
  edit('class="mt-c tcard"','class="mt-c tcard asc-guide"');
  before('<div class="mt-c tcard asc-guide">','<div class="asc-tutorial" style="background-image:url(${ascArts[[2,0,3,4,5,6,7,8,9,10,1][i%11]]})"></div>');
- return html.replaceAll('Beta 17 (convidado)','Beta 17.1 (convidado)').replaceAll('Modo convidado · Beta 17<','Modo convidado · Beta 17.1<');
+ return html;
 }
 module.exports={patchAscension};

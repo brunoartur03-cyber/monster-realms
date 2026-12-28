@@ -1,0 +1,122 @@
+/* Despertar dos Reinos */
+#app .mr16-board{
+ --gold:#f7d699;--edge:#a98b5a88;--ink:#091021;
+ background:linear-gradient(140deg,#030914bd,#121d37a8 46%,#060a18ea),var(--realm-bg) center/cover!important;
+ border:1px solid var(--edge)!important;border-radius:13px!important
+}
+.wake-title{display:none}
+#app .mr16-board .rowa,#app .mr16-board .rowc{
+ background:linear-gradient(95deg,#0a1023ed,#192038ca 55%,#0a1123f0)!important;
+ border:1px solid var(--edge)!important;border-radius:12px
+}
+#app .mr16-board .pt{
+ position:relative;background:linear-gradient(110deg,#131b32,#080d18)!important;
+ border-width:1px!important;border-radius:11px!important
+}
+#app .mr16-board .pt .hbw{height:5px!important;overflow:hidden;border-radius:6px}
+#app .mr16-board .rowc .pt .hbw b{background:linear-gradient(90deg,#118a91,#62ffdc)!important}
+#app .mr16-board .rowa .pt .hbw b{background:linear-gradient(90deg,#c6334c,#ffac7d)!important}
+#app .mr16-board .pt .av{border-radius:50%!important;box-shadow:0 0 0 1px #efcd8a}
+#app .mr16-board .mr16-zone{background:linear-gradient(100deg,#0d1529df,#111628ab);border-color:var(--edge);box-shadow:0 4px 12px #05091444}
+#app .mr16-board .mr16-zone h3{color:#ffe2ab;letter-spacing:.025em}
+#app .mr16-board .mr16-empty{background:radial-gradient(ellipse,#24365455,#060a1599);border:1px solid #ac957844;font-size:0;box-shadow:inset 0 0 12px #0005}
+.mr16-empty::before{content:'✧';font:27px Georgia;color:#c3ad785e}
+#app .mr16-board .mr16-field-card{
+ border-radius:9px;padding:0!important;isolation:isolate;
+ background:radial-gradient(ellipse at 50% 10%,var(--card-color),#080d17 84%)!important;
+ box-shadow:0 2px 5px #01030980,inset 0 0 0 1px #10091a
+}
+#app .mr16-board .mr16-field-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 36%;z-index:-1;border-radius:inherit}
+#app .mr16-board .mr16-field-card>div{position:absolute;bottom:0;left:0;right:0;width:100%;box-sizing:border-box;padding:19px 3px 8px;text-align:center;background:linear-gradient(transparent,#070c18e8 36%,#080c18);text-shadow:0 1px 2px #000}
+#app .mr16-board .mr16-field-card b{color:#fff3d1}
+#app .mr16-board .mr16-live{color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+#app .mr16-board .asc-health{z-index:2;bottom:2px;height:3px}
+#app .mr16-board .asc-unit{border-color:#fcd78c;box-shadow:0 0 10px #ffb33466}
+#app .mr16-board .asc-unit:before{position:absolute;content:'✦';top:0;left:0;background:#ffda85;color:#302347;padding:0 4px;border-radius:0 0 8px 0;font-size:13px}
+#app .mr16-board .wake-frost{border-color:#85edff;box-shadow:inset 0 0 20px #61eeffe8}
+#app .mr16-board .mr16-field-card:is(.chosen,.target){outline:3px solid #ffdd80;box-shadow:0 0 11px #ffdc86a8}
+#app .mr16-board .sw{border:1px solid #d4af70a6;border-radius:14px;overflow:hidden;box-shadow:inset 0 0 32px #050713be}
+#app .mr16-board .sw.wake-flat{background-size:cover!important;background-position:center!important}
+#app .mr16-board .bub{background:linear-gradient(90deg,#0d1428dd,#272a40ef,#0d1428dd)!important;border-color:var(--edge)!important;font-weight:500;letter-spacing:.01em}
+#app .mr16-board .rowc .sb button{background:linear-gradient(#273452,#15203d);color:#e7efff;border:1px solid #536184;border-radius:9px}
+#app .mr16-board .rowc .sb button[data-k=end]{background:linear-gradient(#ffdfa0,#e99c50);color:#2b1820;border-color:#ffe7b5}
+#app .mr16-board .hand{background:linear-gradient(180deg,#03081375,#090d19bd);border-radius:12px;scroll-snap-type:x proximity}
+#app .mr16-board .hand .fc{scroll-snap-align:start;border-width:1px!important;background:linear-gradient(160deg,#22253c,#080c18)!important}
+#app .mr16-board .hand .fc .nm{color:#ffedca;line-height:1.12;font-weight:700}
+#app .mr16-board .hand .fc .artw{border-radius:6px;overflow:hidden}
+#app .mr16-board .hand .fc .cg{background:#0c1125ef!important;border:1px solid var(--gold);color:var(--gold)!important}
+#app .mr16-board .hand .fc:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
+#app .mr16-board .mr13-status{background:#0d1126cc;color:#fee2ad;border:1px solid #f2cd8470}
+#asc-modal .asc-banner b{color:#ffdd90}
+@media(min-width:900px) and (min-height:600px){
+ #app .mr16-board .rowa .ic{margin-left:auto;order:5}
+ .wake-title{display:flex;flex-direction:column;align-items:center;justify-content:center;margin-left:auto;color:var(--gold);font:700 clamp(17px,1.6vw,24px) Georgia,serif;gap:4px}
+ .wake-title small{font:700 10px system-ui;letter-spacing:.27em;color:var(--wake-tint)}
+ #app .mr16-board .mr16-field-card img{object-position:50% 39%}
+ #app .mr16-board .mr16-field-card>div{text-align:left;padding:5px 3px 7px 38%;background:linear-gradient(90deg,transparent,#080e1cec 38%,#0b1020);display:flex;flex-direction:column;justify-content:center;top:0}
+ #app .mr16-board .mr16-field-card img{width:44%;object-position:center}
+ #app .mr16-board .mr16-field-card b{font-size:clamp(11px,1vw,14px)}
+ #app .mr16-board .mr16-state{color:#bac9e3}
+ #app .mr16-board .mr16-field-card .mr16-live{font-size:clamp(10px,.9vw,14px)}
+ #app .mr16-board .rowc .sb{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ #app .mr16-board .rowc .sb button{font-size:19px!important}
+ #app .mr16-board .rowc .sb button small{font:700 13px system-ui!important;white-space:normal}
+ #app .mr16-board .hand .fc .nm{font-size:13px}
+ #app .mr16-board .hand .fc{height:clamp(118px,19vh,172px)!important}
+ #app .mr16-board .mr16-zone{min-height:0}
+}
+@media(max-width:899px) and (min-height:600px){
+ #app .mr16-board .mr16-field-card{height:clamp(64px,10vh,114px)}
+ #app .mr16-board .mr16-field-card .mr16-state{display:none}
+ #app .mr16-board .mr16-field-card img{object-position:50% 26%}
+}
+@media(max-height:599px) and (orientation:portrait){
+ #app .mr16-board .mr16-field-card{height:61px}
+}
+@media(max-height:599px) and (orientation:landscape){
+ #app .mr16-board .mr16-field-card{min-height:48px;flex:1}
+ #app .mr16-board .mr16-field-card .mr16-state{display:none}
+ #app .mr16-board .mr16-field-card>div{padding-top:10px}
+ #app .mr16-board .mr16-zone{min-height:0;padding:1px 2px}
+ #app .mr16-board .mr16-field-grid{grid-template-columns:repeat(4,minmax(0,1fr));min-height:48px;gap:3px}
+ #app .mr16-board .rowc .sb{display:grid!important;grid-template-columns:repeat(4,1fr)}
+ #app .mr16-board .rowc .sb button{padding:1px!important;flex-direction:column;min-height:26px!important}
+ #app .mr16-board .rowc .sb button small{font-size:9px!important}
+ #app .mr16-board .mr16-ally .asc-bar{min-height:22px;padding:1px 4px}
+ #app .mr16-board .mr16-ally .asc-bar img{height:18px;width:18px}
+ #app .mr16-board .mr16-zone h3{margin:0;min-height:13px}
+ #app .mr16-board .rowa .ic{display:flex!important;flex-wrap:wrap;gap:1px!important}
+ #app .mr16-board .rowa .ic button{min-height:23px;padding:2px!important}
+}
+@media(max-width:629px) and (max-height:599px) and (orientation:landscape){
+ #app .mr16-board .rowa .ic{max-width:95px!important;font-size:13px!important}
+ #app .mr16-board .rowa .ic span{min-width:20px}
+ #app .mr16-board .rowa .pt,#app .mr16-board .rowc .pt.tp{flex-basis:94px!important;width:94px!important}
+ #app .mr16-board .rowa .ctr{font-size:10px!important}
+ #app .mr16-board .mr16-zone .mr16-live{font-size:9px!important}
+ #app .mr16-board .asc-bar img{display:none}
+ #app .mr16-board .rowc .sb button{display:flex!important;flex-direction:column!important;gap:2px!important;font-size:12px!important}
+ #app .mr16-board .asc-note{font:600 10px/11px system-ui;padding:1px 0}
+ #app .mr16-board .bub{white-space:nowrap}
+}
+/* Reuse the battle event lifetime and its cleanup, including interrupted turns. */
+.wake-impact{position:absolute;width:clamp(54px,10vw,112px);aspect-ratio:1;pointer-events:none;animation:wake-burst ease-out both}
+.wake-impact::before,.wake-impact::after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid currentColor;box-shadow:0 0 9px currentColor,inset 0 0 9px currentColor}
+.wake-impact::after{inset:-15%;border:none;box-shadow:none;background:currentColor;clip-path:polygon(50% 0,56% 40%,86% 14%,60% 44%,100% 50%,60% 56%,86% 86%,56% 60%,50% 100%,44% 60%,14% 86%,40% 56%,0 50%,40% 44%,14% 14%,44% 40%)}
+.wake-F::after{clip-path:polygon(50% 0,64% 59%,82% 22%,84% 74%,50% 100%,16% 74%,15% 38%,35% 62%)}
+.wake-L::after{clip-path:polygon(63% 0,24% 55%,49% 55%,35% 100%,78% 36%,52% 36%)}
+.wake-A::after,.wake-S::after{inset:16%;clip-path:none;background:transparent;border:5px double currentColor}
+.wake-G::after{border-radius:90% 0 90% 0;clip-path:none;inset:18%}
+.wake-T::before,.wake-I::before{border-radius:12%;transform:rotate(45deg)}
+.wake-rise{animation-name:wake-rise}
+@keyframes wake-burst{
+ 0%,40%{opacity:0;transform:translate(-50%,-50%) scale(.08)}
+ 55%{opacity:.9;transform:translate(-50%,-50%) scale(.66)}
+ 100%{opacity:0;transform:translate(-50%,-50%) scale(1.26)}
+}
+@keyframes wake-rise{
+ 0%{opacity:0;transform:translate(-50%,0) scale(.2,.1)}
+ 32%{opacity:.88;transform:translate(-50%,-12%) scale(.8,.32)}
+ 100%{opacity:0;transform:translate(-50%,-100%) scale(1,.45)}
+}
+@media(prefers-reduced-motion:reduce){.wake-impact{display:none}}

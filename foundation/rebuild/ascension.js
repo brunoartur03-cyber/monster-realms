@@ -6,12 +6,12 @@ const ascTech=[
  ['Espinhos','No próximo ataque contra seu monstro, o atacante sofre 2 de dano.'],
  ['Presságio','No próximo ataque contra seu monstro, compre até 2 cartas do baralho.'],
  ['Terreno','Por 3 rodadas, no início de cada turno, o jogador da vez cura 1 de cada monstro. Vale para ambos.'],
- ['Ancestral','5 de ataque · 2 de defesa · 7 de vida. Ao chegar, cura 2 de vida do Guardião.']
+ ['Ancestral','']
 ];
 const ascCosts=[1,2,1,2,6],ascKeys=KEYS;
 const ascBook=Object.fromEntries(ascKeys.map((key,j)=>{
  const e=ELEM(CHS[key].el);
- const cards=ascTech.map(([role,x],k)=>({id:'asc'+key+k,n:k===4?ascNames[j]:k===3?ascLands[j]:role+' · '+ascNames[j].split(',')[0],t:k===4?'m':'s',e,c:ascCosts[k],x,asc:true,art:k===4?ascArts[j]:k===3?MR17_REALM_ART[e]:ascArts[12+k],...(k===4?{a:5,g:2,h:7,sh:2,ic:'✦',mr16:1}:{})}));
+ const cards=ascTech.map(([role,x],k)=>({id:'asc'+key+k,n:k===4?ascNames[j]:k===3?ascLands[j]:role+' · '+ascNames[j].split(',')[0],t:k===4?'m':'s',e,c:ascCosts[k],x,asc:true,art:k===4?ascArts[j]:k===3?MR17_REALM_ART[e]:ascArts[12+k],...(k===4?{a:5,g:2,h:7,guardian:key,x:wakePowers[key].join(' · '),ic:'✦',mr16:1}:{})}));
  C[cards[4].id]=cards[4];
  return [key,cards]
 }));
@@ -46,7 +46,7 @@ function ascUse(i,k){
   mrCineEvent('skill',i,null,c.e);
   if(PF.efx!==0)tone(240,740,.28,'triangle',.08);
  }
- G.log=(i?'Adversário · ':'Você · ')+c.n;
+ G.log=(i?'Adversário · ':'Você · ')+c.n+(k===4?' · '+wakePowers[c.guardian][0]:'');
  return true
 }
 function ascAuto(i){
@@ -59,6 +59,7 @@ function ascAuto(i){
  ascUse(i,choice);
 }
 function ascTurn(i){
+ wakeExpire(i);
  for(const m of G.p[i].f)if(m.rallyBonus){m.ab-=m.rallyBonus;delete m.rallyBonus}
  if(!ascOn())return;
  if(G.land&&G.tc>G.land.until)G.land=null;
@@ -109,6 +110,7 @@ function ascField(b,m,side,info){
 }
 function ascBar(){
  const b=document.querySelector('.mr16-ally h3');if(!b||!ascOn())return;
+ wakeArena(b.closest('.mr16-board'));
  const s=ascPlayer(0),q=ascPlayer(1),c=ascDeck(0)[4],readyNow=!ascReason(0,4);
  const bar=document.createElement('button');bar.className='asc-bar'+(readyNow?' asc-lit':'');bar.type='button';
  bar.innerHTML='<img alt="" src="'+c.art+'"><b>Ascensão</b><span>'+(s.called?'Invocado':readyNow?'Invocar':Math.min(s.mon,3)+'/3 ⚔ · '+Math.min(s.spells,2)+'/2 ✦')+'</span> ›';
@@ -127,7 +129,7 @@ function ascBar(){
 function ascModal(title){
  ascCleanup();
  const d=document.createElement('dialog');d.id='asc-modal';
- d.innerHTML='<header><div><small>MONSTER REALMS　/　17.1</small><h2>'+title+'</h2></div><button aria-label="Fechar" class="asc-close">×</button></header>';
+ d.innerHTML='<header><div><small>MONSTER REALMS　/　18</small><h2>'+title+'</h2></div><button aria-label="Fechar" class="asc-close">×</button></header>';
  d.querySelector('button').onclick=ascCleanup;
  d.onclick=e=>{if(e.target===d&&e.clientX<d.getBoundingClientRect().left)ascCleanup()};
  d.onclose=()=>d.remove();
@@ -138,7 +140,7 @@ function ascShow(lobby,key=CHR){
  if(lobby?scr!=='lobby':scr!=='game'||!ascOn())return;
  const d=ascModal(lobby?'Galeria ancestral':'Ascensão dos Guardiões'),list=ascBook[key],hero=list[4];
  const main=document.createElement('section');d.append(main);
- main.innerHTML='<article class="asc-banner" style="--aura:'+CHS[key].col+'"><img src="'+hero.art+'" alt=""><div><small>'+CHS[key].n+'　/　'+EN[hero.e]+'</small><h3>'+hero.n+'</h3><p>⚔ 5　 ◈ 2　 ♥ 7　 ·　 6 de essência</p>Invoque 3 monstros e lance 2 magias para libertar seu Ancestral.</div></article>';
+ main.innerHTML='<article class="asc-banner" style="--aura:'+CHS[key].col+'"><img src="'+hero.art+'" alt=""><div><small>'+CHS[key].n+'　/　'+EN[hero.e]+'</small><h3>'+hero.n+'</h3><p>⚔ 5　 ◈ 2　 ♥ 7　 ·　 6 de essência</p><b>'+wakePowers[key][0]+'</b> · '+wakePowers[key][1]+'</div></article>';
  if(lobby){
   const gallery=document.createElement('div');gallery.className='asc-gallery';
   for(const k of ascKeys){
@@ -147,7 +149,7 @@ function ascShow(lobby,key=CHR){
    x.onclick=()=>ascShow(true,k);gallery.append(x)
   }
   main.append(gallery);const quick=document.createElement('button');quick.className='asc-train';quick.textContent='Treino rápido · invocar '+hero.n.split(',')[0];quick.onclick=()=>ascQuick(key);main.append(quick);
-  const p=document.createElement('p');p.textContent='No duelo, abra Ascensão no seu campo. O Guardião equipado define seu Ancestral. Cada lado pode usar uma reação, um terreno e uma invocação por duelo.';main.append(p);
+  const p=document.createElement('p');p.textContent='O treino usa a criatura escolhida. No duelo, seu Guardião determina o Ancestral. Invoque 3 monstros e lance 2 magias para liberá-lo.';main.append(p);
   const go=document.createElement('button');go.className='asc-go';go.textContent='Duelar com '+CHS[CHR].n;go.onclick=()=>{ascCleanup();TOW.on=false;init(false)};main.append(go);
   return
  }
@@ -155,7 +157,7 @@ function ascShow(lobby,key=CHR){
  for(const k of [4,0,1,2,3]){
   const c=list[k],x=document.createElement('button'),reason=ascReason(0,k);
   x.className='asc-choice';x.disabled=!!reason||G.t!==0||busy||!!PS||!!pend||G.over||!!G.toss||PAUSE;
-  x.innerHTML='<img src="'+c.art+'" alt=""><span><b>'+c.n+'</b>'+c.x+'<small>'+(reason||(x.disabled?'Aguarde ou termine a jogada':k===4?'Invocar':k===3?'Ativar terreno':'Preparar reação'))+'</small></span><strong>◆ '+c.c+'</strong>';
+  x.innerHTML='<img src="'+c.art+'" alt=""><span><b>'+c.n+'</b>'+(k===4?'5 de ataque · 2 de defesa · 7 de vida':c.x)+'<small>'+(reason||(x.disabled?'Aguarde ou termine a jogada':k===4?'Invocar':k===3?'Ativar terreno':'Preparar reação'))+'</small></span><strong>◆ '+c.c+'</strong>';
   const match=G,turn=G.tc;
   x.onclick=()=>{if(match===G&&turn===G.tc&&ascUse(0,k)){ascCleanup();render()}};
   main.append(x)
