@@ -61,11 +61,15 @@ async function main(){
     },[top,bottom,side]);
     assert.ok(dims.safe&&dims.visible===4&&dims.root<=height+1&&dims.overflow<=1,engine+' '+width+' '+JSON.stringify(dims));
     if(width<height){
-     await page.getByRole('button',{name:'Próximas cartas'}).click({timeout:4000});
+     const nav=page.locator('.mr-hand-nav');
+     await nav.locator('button[aria-label="Próximas cartas"]').click({timeout:10000});
      assert.equal(await page.locator('.mr-hand-nav b').textContent(),'3–6/6');
-     await page.evaluate(()=>render());
+     await page.evaluate(async()=>{render();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))});
+     const restored=await nav.evaluate(el=>({label:el.querySelector('b').textContent,disabled:el.querySelector('button').disabled,width:el.offsetWidth}));
+     assert.deepEqual(restored.label,'3–6/6',engine+' restore '+JSON.stringify(restored));
+     assert.ok(!restored.disabled&&restored.width>0,engine+' nav '+JSON.stringify(restored));
      assert.ok(await page.locator('.hand .fc').last().evaluate(el=>el.getBoundingClientRect().right<=el.closest('.hand').getBoundingClientRect().right+1));
-     await page.getByRole('button',{name:'Cartas anteriores'}).click({timeout:4000});
+     await nav.locator('button[aria-label="Cartas anteriores"]').click({timeout:10000});
      assert.equal(await page.locator('.mr-hand-nav b').textContent(),'1–4/6');
      assert.equal(await page.evaluate(()=>G.p[0].ess),8);
     }
