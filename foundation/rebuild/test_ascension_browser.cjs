@@ -66,6 +66,23 @@ async function checkAscension(p,origin){
  await button('Detalhes de Raposa das Brasas').click();await button(/Forjar · 3/).click();
  assert.deepEqual(await p.evaluate(()=>[PF.c,ascShards(),PF.own.mr16fm0,ascForge('mr16fm0')]),[300,3,1,false]);
  await p.reload({timeout:60000});await p.waitForFunction(()=>typeof ascShards==='function'&&PF.own.mr16fm0===1);
+ // No intermediate navigation or forced render on a returning guest.
+ const entry=button(/Ascensão dos Guardiões/);
+ await entry.waitFor({state:'visible'});assert.equal(await entry.count(),1);
+ await entry.click();await p.locator('.asc-gallery').waitFor();
+ await button(/^Fechar$/).click();await button('Próximo lugar').click();
+ assert.equal(await entry.count(),1);
+ const dock=p.locator('.asc-dock button');
+ assert.equal(await dock.count(),5);
+ for(const [width,height] of [[320,568],[568,320],[844,390],[768,1024],[1366,768],[390,844]]){
+  await p.setViewportSize({width,height});
+  const fits=await p.evaluate(()=>[...document.querySelectorAll('.asc-entry,.asc-dock button,.mr17-entry,.larr')].every(el=>{
+   const r=el.getBoundingClientRect(),center=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+   return r.width>=40&&r.height>=39&&r.left>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&el.contains(center)&&el.scrollHeight<=el.clientHeight+2;
+  }));
+  assert.ok(fits,'Lobby controls at '+width+'x'+height);
+ }
+ await button('Abrir Loja').click();assert.equal(await p.evaluate(()=>scr),'shop');
  assert.equal(await p.evaluate(()=>ascShards()),3);assert.deepEqual(errors,[]);
  console.log('ASCENSION PASS · gallery, summon, damage, terrain, loan, forge and rollback');
 }
