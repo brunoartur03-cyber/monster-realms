@@ -125,6 +125,7 @@ async function checkAscension(p,origin){
  }
  await button('Abrir Loja').click();assert.equal(await p.evaluate(()=>scr),'shop');
  assert.equal(await p.evaluate(()=>ascShards()),3);assert.deepEqual(errors,[]);
+ await require('./test_titans19_browser.cjs').checkTitans(p);assert.deepEqual(errors,[]);
  console.log('ASCENSION PASS · gallery, summon, damage, terrain, loan, forge and rollback');
 }
 module.exports={checkAscension};

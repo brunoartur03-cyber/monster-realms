@@ -36,7 +36,20 @@ async function main(){
   await page.waitForFunction(()=>TH?.objs?.filter(g=>g.userData.mr161Model).length===4,{},{timeout:30000});
   const models=await page.evaluate(()=>({count:TH.objs.length,kinds:TH.objs.map(g=>g.userData.mr161Model),calls:TH.r.info.render.calls}));
   assert.equal(models.count,4);assert.ok(models.calls>0);
+  const champions=await page.evaluate(()=>KEYS.map(key=>{
+   const g=buildX(ascBook[key][4].id);g.userData.anim(2,.8);g.updateMatrixWorld(true);
+   let meshes=0,faces=0;
+   g.traverse(o=>{if(!o.matrixWorld.elements.every(Number.isFinite))throw Error('invalid pose');
+    if(o.isMesh){meshes++;faces+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3}});
+   const kind=g.userData.mr161Model;mrPerfDispose([g]);return {kind,meshes,faces}
+  }));
+  assert.equal(new Set(champions.map(o=>o.kind)).size,11);
+  assert.ok(champions.every(o=>o.meshes<110&&o.faces<12000));
+  await page.evaluate(()=>{G.mrCampaign=campaignStage(2);G.p[1].hp=20;clean();render()});
+  assert.equal(await page.evaluate(()=>TH.gd[1].userData.titan19?.userData.mr161Model),'dragon');
+  assert.equal(await page.locator('.t19-weather').count(),0);
   await page.evaluate(()=>{scr='lobby';render()});assert.equal(await page.evaluate(()=>TH.objs.length),0);
+  assert.equal(await page.evaluate(()=>!!TH.gd[1].userData.titan19),false);
   assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
   console.log('VISUAL161 PASS: 56 decoded illustrations, 16 unique models, live WebGL battle, disposal, no initial video or external requests.');
   await context.close();

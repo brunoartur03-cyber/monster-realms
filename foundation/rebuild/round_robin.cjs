@@ -254,7 +254,7 @@ async function main(){
  const customRates=Object.entries(group(custom,'profile')).map(([profile,rows])=>({profile,matches:rows.length,rate:100*rows.filter(r=>r.winner===r.customSide).length/rows.length}));
  const campaignRates=Object.entries(group(campaign,'difficulty')).map(([difficulty,rows])=>({difficulty,matches:rows.length,playerRate:100*rows.filter(r=>r.winner===0).length/rows.length}));
  const relations=Object.entries(group(result.rows,'relation')).map(([relation,rows])=>({relation,matches:rows.length,rate:100*rows.filter(r=>r.winner===0).length/rows.length}));
- console.log('ROUND_ROBIN '+JSON.stringify({relations,campaignRates,mode:process.env.MR_REFINEMENT==='0'?'15.0':process.env.MR_COLLECTION==='0'?'15.1':'18',comparison,seeds,matrix,customRates}));
+ console.log('ROUND_ROBIN '+JSON.stringify({relations,campaignRates,mode:process.env.MR_REFINEMENT==='0'?'15.0':process.env.MR_COLLECTION==='0'?'15.1':'19',comparison,seeds,matrix,customRates}));
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
 }
 main().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,0 +1,43 @@
+/* The sky is confined to the stage, below labels and damage events. */
+.mr16-board .sw[data-sky]{isolation:isolate;overflow:hidden}
+.t19-weather{position:absolute;inset:0;z-index:3;pointer-events:none;contain:strict;color:var(--tint19);background:linear-gradient(175deg,#03081152,transparent 37%,#03081745)}
+.t19-storm .t19-weather{box-shadow:inset 0 -22px 52px -36px currentColor,inset 0 19px 38px -32px currentColor}
+.t19-weather i{position:absolute;top:0;width:3px;height:5px;border-radius:75% 0;background:currentColor;box-shadow:0 0 7px currentColor;animation:t19-fall 4s linear infinite}
+[data-sky=F] .t19-weather i,[data-sky=H] .t19-weather i,[data-sky=S] .t19-weather i{animation-direction:reverse}
+[data-sky=A] .t19-weather i,[data-sky=L] .t19-weather i{width:1px;height:22px;box-shadow:none;background:linear-gradient(transparent,currentColor)}
+[data-sky=I] .t19-weather i{width:4px;height:4px;background:#e8fbff;border-radius:50%}
+[data-sky=G] .t19-weather i{width:6px;height:11px;animation-name:t19-leaf}
+[data-sky=T] .t19-weather i{width:12px;height:2px;animation-name:t19-dust}
+[data-sky=S] .t19-weather i{width:6px;height:6px;border-radius:50%;border:1px solid;background:#301540af}
+[data-sky=H] .t19-weather i{height:12px;width:2px;box-shadow:0 0 13px 2px currentColor}
+[data-sky=L].t19-storm .t19-weather{background:linear-gradient(140deg,#856a3c60,transparent 40%,#3b346440)}
+@keyframes t19-fall{0%{opacity:0;transform:translate(28px,-24px) rotate(9deg)}18%,70%{opacity:.82}100%{opacity:0;transform:translate(-56px,64vh) rotate(9deg)}}
+@keyframes t19-leaf{0%{opacity:0;transform:translate(5px,-8px)}30%{opacity:.75;transform:translate(36px,16vh) rotate(96deg)}100%{opacity:0;transform:translate(-56px,55vh) rotate(340deg)}}
+@keyframes t19-dust{0%{opacity:0;transform:translate(-14vw,38vh)}40%{opacity:.62}100%{opacity:0;transform:translate(29vw,-4vh)}}
+#app .mr16-board .t19-target{border:2px solid #ffce62!important;box-shadow:inset 0 0 16px #ffb73caa,0 0 6px #ee8d35}
+.t19-seal{position:absolute;z-index:2;right:2px;top:2px;background:#2a1621;border:1px solid #ffc271;color:#ffce62;font:14px/18px Georgia;border-radius:100%;width:20px}
+#app .mr16-board .t19-ready,#app .mr16-board .t19-pair{outline:2px solid #73efd5;outline-offset:-3px}
+#app .mr16-board .t19-ready .cg{color:#8ffff3!important;border-color:#7cf4e5!important}
+#app .mr16-board .t19-notice{font:600 clamp(10px,1vw,13px)/1.2 system-ui;letter-spacing:0;color:#ffdd97}
+#app .mr16-board .mr16-enemy:has(.t19-notice){overflow-y:auto}
+#asc-modal .t19-demo{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;text-align:left;color:#ffedc2;font:700 clamp(15px,3vw,21px) Georgia;border:1px solid #c6a36d;background:linear-gradient(93deg,#100e16 2%,#141222f2 48%,#0e15275f),var(--scene19) center 42%/cover;padding:9px}
+#asc-modal .t19-demo img{width:57px;aspect-ratio:1;border-radius:50%;border:2px solid #d5a35e;object-fit:cover}
+#asc-modal .t19-demo b{margin-left:auto;padding:0 8px;font-size:28px}
+#asc-modal .t19-demo small{font:700 10px/1.5 system-ui;letter-spacing:.12em;color:#f3bb73}
+#asc-modal .t19-rules{background:#080f20;border-radius:10px;border:1px solid #d895553b;font:13px/1.46 system-ui;color:#c3d6ec;text-align:left;padding:10px 13px;margin:10px 0}
+#asc-modal .t19-rules strong,.t19-result{color:#ffda88}
+#asc-modal .t19-rules b{color:#71eed4}
+#asc-modal .t19-rules hr{border:0;border-top:1px solid #8e9cbd42;margin:7px 0}
+body .asc-crown.t19-cine{box-sizing:border-box;overflow:hidden;isolation:isolate;left:50%;top:44%;width:min(94vw,590px);max-width:none;min-height:0;display:flex;flex-direction:row;justify-content:flex-start;gap:5%;padding:clamp(9px,2vw,18px);text-align:left;background:linear-gradient(95deg,#0a1022b0,#060b19ee 49%,#0c1021c4),var(--scene19) center/cover;border:1px solid var(--tint19);box-shadow:0 14px 50px #020510cc,0 0 24px -10px var(--tint19);border-radius:7px;animation:t19-curtain 2.2s both}
+body .t19-cine:after{content:'';position:absolute;inset:0;background:linear-gradient(112deg,transparent 20%,#fff6,transparent 63%);animation:t19-flare 1.4s both}
+body .asc-crown.t19-cine img{width:39%;height:auto;aspect-ratio:1;max-height:45dvh;object-fit:cover;clip-path:polygon(50% 0,95% 12%,100% 67%,50% 100%,0 67%,5% 12%);border:none}
+body .asc-crown.t19-cine b{display:block;font:700 clamp(19px,4.7vw,33px)/1.08 Georgia;color:#fff3d4;text-shadow:0 2px 8px #010618}
+body .asc-crown.t19-cine small{display:block;color:var(--tint19);font:800 clamp(10px,1.6vw,13px)/1.4 system-ui;letter-spacing:.12em}
+.t19-sigil{position:absolute;left:22%;top:50%;width:47%;aspect-ratio:1;border-radius:50%;border:3px double var(--tint19);z-index:-1;background:repeating-conic-gradient(var(--tint19) 0 1.3deg,transparent 1.3deg 9deg);box-shadow:inset 0 0 26px var(--tint19);animation:t19-crest 2.25s ease-out both}
+.t19-cine[data-sky=F] .t19-sigil,.t19-cine[data-sky=L] .t19-sigil{border-radius:18%;animation-direction:reverse}
+.t19-cine[data-sky=I] .t19-sigil,.t19-cine[data-sky=T] .t19-sigil{border-radius:3%}
+@keyframes t19-crest{from{transform:translate(-50%,-50%) rotate(var(--crest19)) scale(.4)}to{transform:translate(-50%,-50%) rotate(calc(var(--crest19) + 100deg)) scale(1.13)}}
+@keyframes t19-curtain{0%{opacity:0;transform:translate(-50%,-40%) scale(.85);clip-path:inset(46% 0)}17%,76%{opacity:1;transform:translate(-50%,-50%);clip-path:inset(0)}100%{opacity:0;transform:translate(-50%,-59%);clip-path:inset(47% 0)}}
+@keyframes t19-flare{0%,14%{transform:translateX(-100%)}100%{transform:translateX(120%)}}
+@media(max-height:480px){body .asc-crown.t19-cine{width:min(88vw,420px)}body .asc-crown.t19-cine b{font-size:23px}}
+@media(prefers-reduced-motion:reduce){body .asc-crown.t19-cine,.t19-weather{display:none!important}}
