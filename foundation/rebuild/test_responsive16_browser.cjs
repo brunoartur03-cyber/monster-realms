@@ -40,6 +40,42 @@ async function main(){
     await page.getByRole('button',{name:'Fechar detalhes'}).click();
     console.log('RESPONSIVE PASS '+engine+' '+width+'x'+height+' body '+bounds.body+' app '+bounds.app);
    }
+   // Simulate a notch and a home indicator even on headless desktop engines.
+   const previous=page.viewportSize();
+   for(const [width,height,top,bottom,side] of [[393,852,55,34,0],[320,568,20,0,0],[390,715,47,34,0],[852,393,0,21,50]]){
+    await page.setViewportSize({width,height});
+    const dims=await page.evaluate(([top,bottom,side])=>{
+     const root=document.documentElement;
+     root.style.paddingTop=top+'px';root.style.paddingBottom=bottom+'px';
+     for(const [name,n] of Object.entries({top,bottom,side}))root.style.setProperty('--mr-'+name,n+'px');
+     G.p[0].hand=['mr16fchm','mr16fm0','mr16fward','mr16fm1','mr16frai','mr16fluz'];
+     G.mrHand19=null;render();
+     const board=document.querySelector('.mr16-board'),hand=board.querySelector('.hand');
+     const rect=el=>el.getBoundingClientRect(),h=rect(hand);
+     const visible=Array.from(hand.querySelectorAll('.fc')).filter(el=>{
+      const r=rect(el),stats=rect(el.querySelector('.st'));
+      return r.left>=h.left-1&&r.right<=h.right+1&&stats.bottom<=h.bottom+1&&stats.bottom<=innerHeight-bottom;
+     }).length;
+     return {visible,root:root.scrollHeight,overflow:board.scrollHeight-board.clientHeight,
+      safe:rect(board).top>=top&&rect(board).left>=side&&rect(board).right<=innerWidth-side};
+    },[top,bottom,side]);
+    assert.ok(dims.safe&&dims.visible===4&&dims.root<=height+1&&dims.overflow<=1,engine+' '+width+' '+JSON.stringify(dims));
+    if(width<height){
+     await page.getByRole('button',{name:'Próximas cartas'}).click({timeout:4000});
+     assert.equal(await page.locator('.mr-hand-nav b').textContent(),'3–6/6');
+     await page.evaluate(()=>render());
+     assert.ok(await page.locator('.hand .fc').last().evaluate(el=>el.getBoundingClientRect().right<=el.closest('.hand').getBoundingClientRect().right+1));
+     await page.getByRole('button',{name:'Cartas anteriores'}).click({timeout:4000});
+     assert.equal(await page.locator('.mr-hand-nav b').textContent(),'1–4/6');
+     assert.equal(await page.evaluate(()=>G.p[0].ess),8);
+    }
+    console.log('SAFE AREA PASS '+engine+' '+width+'x'+height);
+   }
+   await page.setViewportSize(previous);
+   await page.evaluate(()=>{
+    for(const prop of ['padding-top','padding-bottom','--mr-top','--mr-bottom','--mr-side'])document.documentElement.style.removeProperty(prop);
+    G.p[0].hand.length=3;render();
+   });
    // Click hand card: inspection is the default; it cannot spend essence.
    await page.locator('.hand .fc[data-k="h"]').first().click();
    await page.getByRole('dialog').waitFor();

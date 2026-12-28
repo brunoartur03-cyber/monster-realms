@@ -1,0 +1,125 @@
+/* Apply the device insets once, inside the dynamic viewport. */
+html:has(#app.mr16-battle){
+ padding:0!important;
+ --mr-top:env(safe-area-inset-top,0px);
+ --mr-bottom:env(safe-area-inset-bottom,0px);
+ --mr-left:env(safe-area-inset-left,0px);
+ --mr-right:env(safe-area-inset-right,0px)
+}
+body:has(#app.mr16-battle){
+ box-sizing:border-box;
+ padding:var(--mr-top) var(--mr-side,var(--mr-right)) var(--mr-bottom) var(--mr-side,var(--mr-left));
+ -webkit-text-size-adjust:100%
+}
+.mr-hand-nav{display:none}
+@media (max-width:600px) and (orientation:portrait){
+ #app.mr16-battle{container:duel / size;padding:3px!important}
+ #app .mr16-board{
+  --cell:clamp(65px,10cqh,100px);--hand:clamp(94px,15cqh,134px);
+  padding:3px!important;gap:3px!important
+ }
+ #app .mr16-board .sw{min-height:48px!important;flex:1 1 0!important}
+ #app .mr16-board .rowa{justify-content:space-between;gap:2px;padding:2px!important}
+ #app .mr16-board .rowa .ic{margin-left:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:2px!important;max-width:none;width:clamp(100px,32vw,145px);padding:0}
+ #app .mr16-board .rowa .ic .mr13-toggle{grid-column:2/4}
+ #app .mr16-board .rowa .ic>button{min-width:0;padding:2px!important}
+ #app .mr16-board .rowa .ic>span{text-align:center;line-height:26px}
+ #app .mr16-board .rowa .ctr{min-width:0;padding:2px!important;flex:1!important}
+ #app .mr16-board .rowa .ctr span{display:none}
+ #app .mr16-board .pt .lp{min-width:0;flex:1}
+ #app .mr16-board .pt .lp small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ #app .mr16-board .pt .lp small:first-child{font-weight:700;font-size:11px}
+ #app .mr16-board .pt .av{width:clamp(24px,8vw,37px)!important;height:clamp(24px,8vw,37px)!important}
+ #app .mr16-board .pt.te{flex:0 0 37%!important;max-width:none!important}
+ #app .mr16-board .pt{gap:4px!important;padding:2px 4px!important}
+ #app .mr16-board .mr16-zone{padding:3px;min-height:0}
+ #app .mr16-board .mr16-ally h3{margin-bottom:2px}
+ #app .mr16-board .asc-bar{min-height:30px;padding:2px 7px}
+ #app .mr16-board .asc-bar img{height:22px;width:22px}
+ #app .mr16-board .mr16-field-card{height:var(--cell);min-height:0;overflow:hidden}
+ #app .mr16-board .mr16-field-card img{object-position:center 27%}
+ #app .mr16-board .mr16-field-card>div{padding:11px 1px 6px;background:linear-gradient(transparent,#080e1bed 28%,#0a101e 92%)}
+ #app .mr16-board .mr16-field-card b{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;
+  font-size:clamp(10px,2.7vw,13px);line-height:1.07;text-wrap:balance;overflow-wrap:anywhere
+ }
+ #app .mr16-board .mr16-field-card .mr16-live{font-size:clamp(9px,2.6vw,12px)!important;letter-spacing:-.25px;line-height:1.3}
+ #app .mr16-board .mr16-field-card .mr16-state{display:none}
+ #app .mr16-board.mr13-tactical .mr16-field-card{height:100%}
+ #app .mr16-board.mr13-tactical .mr16-field-grid{min-height:var(--cell)}
+ #app .mr16-board .mr16-empty{min-height:clamp(30px,5cqh,44px)}
+ #app .mr16-board .mr16-zone .asc-note{font-size:clamp(10px,2.8vw,13px);padding-bottom:2px}
+ #app .mr16-board .bub{font-size:clamp(10px,2.85vw,12px)!important;white-space:normal;padding:4px!important;line-height:1.18;max-height:2.45em}
+ #app .mr16-board .rowc{
+  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(118px,40%) 13%;
+  grid-template-rows:auto auto;gap:3px;align-items:stretch;padding:2px!important
+ }
+ #app .mr16-board .rowc .pt.tp{grid-area:1/1;width:100%!important;max-width:none!important}
+ #app .mr16-board .rowc .dk{grid-area:1/3;transform:none;width:100%;height:auto;align-self:stretch;gap:2px}
+ #app .mr16-board .rowc .dk .pile{height:15px;width:15px}
+ #app .mr16-board .rowc .dk .pile i{width:14px;height:16px}
+ #app .mr16-board .rowc .dk small{font-size:9px;color:#d0c9e4}
+ #app .mr16-board .rowc .sb{grid-area:2/1/3/-1;grid-template-columns:.95fr 1.21fr .85fr 1.1fr;gap:3px!important}
+ #app .mr16-board .rowc .sb button{font-size:13px!important;padding:2px!important;gap:2px!important;min-height:42px!important}
+ #app .mr16-board .rowc .sb button small{font-size:clamp(10px,2.6vw,12px)!important;line-height:1.15}
+ #app .mr-hand-nav{display:grid;grid-area:1/2;grid-template-columns:1fr auto 1fr;align-items:center;gap:2px;padding:1px}
+ #app .mr-hand-nav button{
+  min-width:0;width:100%;height:42px;padding:0;line-height:1;cursor:pointer;
+  background:#1b2841;color:#ffe2a1;font:26px Georgia;border-radius:10px;border:1px solid #cfad68aa
+ }
+ #app .mr-hand-nav button:disabled{opacity:.36}
+ #app .mr-hand-nav span{text-align:center;font:600 11px system-ui;color:#bfcae1}
+ #app .mr-hand-nav b{display:block;font-size:12px;color:#f9dda6;white-space:nowrap}
+ #app .mr16-board .hand{
+  padding:2px!important;scroll-padding:2px;gap:4px!important;box-sizing:border-box;
+  min-height:0;height:calc(var(--hand) + 4px)!important;scrollbar-width:none;scroll-snap-type:x mandatory
+ }
+ #app .mr16-board .hand::-webkit-scrollbar{display:none}
+ #app .mr16-board .hand .fc{
+  box-sizing:border-box;width:auto!important;min-width:0;flex:0 0 calc(25% - 3px)!important;
+  height:var(--hand)!important;padding:2px!important;gap:1px;overflow:hidden!important
+ }
+ #app .mr16-board .hand .fc .nm{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+  font-size:clamp(10px,2.75vw,12px)!important;line-height:1.08;min-height:2.18em!important;white-space:normal;overflow-wrap:anywhere
+ }
+ #app .mr16-board .hand .fc .artw{min-height:0!important;flex:1 1 0;overflow:hidden}
+ #app .mr16-board .hand .fc .art{background-size:cover!important;background-position:center 30%!important}
+ #app .mr16-board .hand .fc .st{font-size:clamp(9px,2.55vw,12px)!important;line-height:1.25;letter-spacing:-.28px;gap:0;white-space:nowrap;flex:none}
+ @container duel (max-height:690px){
+  #app .mr16-board{--cell:clamp(57px,10cqh,70px);--hand:clamp(81px,14.8cqh,102px);gap:2px!important;padding:2px!important}
+  #app .mr16-board .rowc .sb button{min-height:36px!important}
+  #app .mr16-board .mr16-zone{padding:1px 2px}
+  #app .mr16-board .mr16-zone h3{min-height:12px;margin:0}
+  #app .mr16-board .asc-bar{min-height:25px}
+  #app .mr16-board .mr16-field-card>div{padding-top:6px}
+  #app .mr16-board .rowc .dk .pile{display:none}
+  #app .mr16-board .pt .lp{line-height:1.02}
+  #app .mr16-board .rowa .ic>button{min-height:23px}
+  #app .mr16-board .rowa .ic>span{line-height:21px}
+  #app .mr16-board .bub{padding:2px!important;font-size:10px!important}
+  #app .mr16-board .sw .mr13-status{display:none}
+ }
+ @container duel (max-height:580px){
+  #app .mr16-board{--cell:54px;--hand:77px}
+  #app .mr16-board .mr16-zone .asc-note{font-size:10px;line-height:1.04}
+  #app .mr16-board .mr16-field-card b{font-size:9px}
+  #app .mr16-board .mr16-field-card .mr16-live{font-size:9px!important}
+  #app .mr16-board .mr16-zone .asc-bar img{display:none}
+ }
+}
+@media (min-width:480px) and (max-height:599px) and (orientation:landscape){
+ #app .mr16-board .hand{min-height:0;gap:4px!important;padding:2px!important;scroll-padding:2px;scrollbar-width:none}
+ #app .mr16-board .hand::-webkit-scrollbar{display:none}
+ #app .mr16-board .hand .fc{
+  height:100%!important;box-sizing:border-box;flex:0 0 max(72px,25% - 3px)!important;min-width:0;width:auto!important;
+  padding:2px!important;gap:1px;overflow:hidden!important
+ }
+ #app .mr16-board .hand .fc .artw{min-height:0!important;flex:1 1 0;overflow:hidden}
+ #app .mr16-board .hand .fc .nm{font-size:10px!important;line-height:1.06;min-height:2.15em!important}
+ #app .mr16-board .hand .fc .st{font-size:clamp(9px,1.2vw,11px)!important;line-height:1.2;letter-spacing:-.28px;gap:0;white-space:nowrap;flex:none}
+ #app .mr16-board .mr16-field-card b{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;
+  line-height:1.04;font-size:clamp(9px,1.2vw,12px);text-wrap:balance;overflow-wrap:anywhere
+ }
+}

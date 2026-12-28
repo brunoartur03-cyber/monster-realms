@@ -2,6 +2,12 @@
 
 [Abrir o jogo](https://monster-realms-beta.onrender.com/) no navegador que já contém seu progresso. A atualização é exclusiva da beta de convidado e mantém a chave de salvamento da Beta 18. O banco oficial, as contas e o multiplayer não participam dos testes.
 
+## Beta 19.1 · Duelo no celular
+
+Na vertical, a mão exibe até quatro cartas por vez. Deslize sobre as cartas ou use as setas ao lado do seu retrato. O indicador **1–4/6** significa que você vê as quatro primeiras de seis cartas. Toque em uma carta para inspecioná-la antes de jogar. Na horizontal, deslize a mão para percorrer as cartas.
+
+A arena usa o espaço entre a barra superior e o indicador de início. Para testar, entre em **Enfrentar Pyrra · Fase II**, confira os atributos na base das cartas, avance até a sexta carta, volte e gire o aparelho. Recarregue a página no mesmo navegador, sem limpar os dados locais.
+
 ## Treino em um minuto
 
 1. Abra **Ascensão dos Guardiões**, selecione **Drakhor** e escolha **Enfrentar Pyrra · Fase II**.

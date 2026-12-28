@@ -7,9 +7,9 @@ function patchTitans(html){
   html=html.replace(s,()=>t);
  }
  function before(s,t){replace(s,t+'\n'+s)}
- before('const wakePowers=',read('titans19.js'));
- before('</body>','<style>'+read('titans19.css')+'</style>');
- replace('MONSTER REALMS　/　18','MONSTER REALMS　/　19');
+ before('const wakePowers=',read('titans19.js')+'\n'+read('mobile191.js'));
+ before('</body>','<style>'+read('titans19.css')+read('mobile191.css')+'</style>');
+ replace('MONSTER REALMS　/　18','MONSTER REALMS　/　19.1');
  replace('function ascQuick(key=G?.quick){','function ascQuick(key=G?.quick,duel=!!G?.titanDemo&&scr==="game"){');
  replace('ascLoan={deck,ids:[],quick:key};','ascLoan={deck,ids:[],quick:key,demo:duel?titanStage(key):null};');
  before('OEL=CHS[OPP].el;if(TH){setGd();setTheme()}','if(ascLoan?.demo)OPP=ascLoan.demo.guardian;');
@@ -36,6 +36,8 @@ function patchTitans(html){
  before('const shadow=new THREE.Mesh(new THREE.CircleGeometry(.65,16)', 'titanSculpt(THREE,body,heads,kind,armor,eyes,hide);');
  replace("const animate=g.userData.anim;","titanCrest(g,c);const animate=g.userData.anim;");
  before("mr14RevealTimer=setTimeout(()=>n.remove(),2250);","if(C[id].asc)titanReveal(n,C[id],side);");
+ before('if(G.mr13Recovery){const b=document.createElement("button")','mrHandNav();');
+ replace('function screen(){if(scr', 'function screen(){mrHandResize?.disconnect();if(scr');
  return html;
 }
 module.exports={patchTitans};
