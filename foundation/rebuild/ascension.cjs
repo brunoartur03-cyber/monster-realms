@@ -12,6 +12,10 @@ function patchAscension(html){
  function before(a,b){edit(a,b+'\n'+a)}
  before('var mr17Saving=false;', 'const ascArts='+JSON.stringify(arts)+';\n'+read('ascension.js'));
  before('</body>','<style>'+read('ascension.css')+'</style>');
+ // All beta decks share Judgment. Keep resolver, display and AI in sync.
+ edit("jus:{n:'Julgamento',t:'s',e:'H',c:3,x:'2 de dano a todos os monstros inimigos e cura 2 do seu Guardião'", "jus:{n:'Julgamento',t:'s',e:'H',c:3,areaDamage:1,x:'Causa 1 de dano a cada monstro inimigo e cura 2 de vida do seu Guardião.'");
+ edit("kind==='jus'){G.p[1-i].f.forEach(m=>{m.hp-=2;", "kind==='jus'){G.p[1-i].f.forEach(m=>{m.hp-=C.jus.areaDamage;");
+ edit("const dmg=id==='des'?1:2;", "const dmg=id==='des'?1:id==='jus'?C.jus.areaDamage:2;");
  before('if(MR15_BASE[id])return MR15_BASE[id];','if(c.asc)return c;');
  before('if(MR161_SPELL_ART[id])return MR161_SPELL_ART[id];','if(C[id]?.asc)return C[id].art;');
  edit('if(!mrPending)(G.p[s].gy','if(!mrPending&&!C[m.id].asc)(G.p[s].gy');

@@ -62,7 +62,7 @@ async function simulation(options){
   if(id==='fur'){const x=best(target,t=>atk(t.m)*.5+(!t.m.sleep&&!t.m.stuck&&!t.m.def?4:1));return x||null}
   if(id==='mal'){const x=best(target,t=>Math.min(atk(t.m),2)*2+(t.m.def?0:1));return x&&x.s>0?x:null}
   if(['des','tem','ecl','jus'].includes(id)){
-   const d=id==='des'?1:2,s=enemy.f.reduce((n,m)=>n+hitScore(m,d),0)+(id==='jus'?Math.min(2,HPMAX-own.hp):0);
+   const d=id==='des'?1:id==='jus'?(C.jus.areaDamage??2):2,s=enemy.f.reduce((n,m)=>n+hitScore(m,d),0)+(id==='jus'?Math.min(2,HPMAX-own.hp):0);
    return s>=2?{s,t:null}:null;
   }
   if(id==='nev'){const s=enemy.f.filter(m=>!m.frozen).reduce((n,m)=>n+Math.min(4,atk(m)),0);return s>=2?{s,t:null}:null}
@@ -134,6 +134,11 @@ async function simulation(options){
    }else if(profile==='monster-heavy'){
     spells.splice(spells.findIndex(id=>role(id)==='luz'),1);spells.splice(spells.findIndex(id=>role(id)==='cha'),1);
     mons.push(mons.find(id=>C[id].c===5),mons.find(id=>C[id].c===6));
+   }else if(profile.startsWith('control-')){
+    const parts=profile.split('-').slice(1);
+    if(parts.includes('gel'))replace(spells,'chm','gel');
+    if(parts.includes('nev'))replace(spells,'rai','nev');
+    if(parts.includes('jus'))replace(spells,'chm','jus');
    }else if(profile==='control'){
     replace(spells,'chm','gel');replace(spells,'rai','nev');replace(spells,'chm','jus');
    }else if(profile==='rare'){
@@ -190,7 +195,8 @@ async function simulation(options){
    await runMatch(keys[i],keys[j],seed,1,'normal','mirror');
    await runMatch(keys[j],keys[i],seed,0,'normal','mirror');
   }
-  if(typeof MR15_BASE!=='undefined')for(const profile of (typeof MR16_CATALOG!=='undefined'?['control','rare','new-creatures','new-spells','new-mixed','ward-only','spark-only','rally-only']:['control','rare']))for(let i=0;i<keys.length;i++)for(let k=0;k<options.seeds;k++){
+  const lab=['control-base','control-gel','control-nev','control-jus','control-gel-nev','control-gel-jus','control-nev-jus'];
+  if(typeof MR15_BASE!=='undefined')for(const profile of (typeof MR16_CATALOG!=='undefined'?['control','rare','new-creatures','new-spells','new-mixed','ward-only','spark-only','rally-only',...(options.lab?lab:[])]:['control','rare']))for(let i=0;i<keys.length;i++)for(let k=0;k<options.seeds;k++){
    const seed=(Math.imul(k+1,2654435761)^Math.imul(i+1,1597334677))>>>0;
    const a=keys[i],b=keys[(i+k)%keys.length];
    await runMatch(a,b,seed,0,'normal','custom',profile,0);
@@ -222,7 +228,7 @@ async function main(){
  const page=await browser.newPage();await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
  await page.goto(origin);await page.waitForFunction(()=>typeof mrBalanceEnabled==='function'&&typeof KEYS!=='undefined');
  const seeds=Number(process.env.MR_SEEDS||4);assert.ok(Number.isInteger(seeds)&&seeds>=1&&seeds<=50);
- const results=[await page.evaluate(simulation,{seeds,tower:'fair'})];const result=results[0];
+ const results=[await page.evaluate(simulation,{seeds,tower:'fair',lab:process.env.MR_CONTROL_LAB==='1'})];const result=results[0];
  const campaign=result.rows.filter(r=>r.kind==='campaign');const custom=result.rows.filter(r=>r.kind==='custom');result.rows=result.rows.filter(r=>r.kind==='mirror');
  const matrix={};for(const r of result.rows){const key=r.a+' / '+r.b;const v=matrix[key]||(matrix[key]={games:0,wins:0});v.games++;v.wins+=Number(r.winner===0)}
  const decks=Object.entries(result.guardians).map(([id,name])=>{const games=result.rows.filter(r=>r.a===id||r.b===id);return {id,name,games:games.length,wins:games.filter(r=>(r.winner===0?r.a:r.b)===id).length}}).map(x=>({...x,rate:Math.round(1000*x.wins/x.games)/10}));

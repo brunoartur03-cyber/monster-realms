@@ -43,6 +43,17 @@ async function checkAscension(p,origin){
   return {drawn,reflected,marked,penalty:protectedHp-a.hp,cleared:!a.ember,unique:new Set(Object.values(ascBook).flat().map(c=>c.id)).size}
  });
  assert.deepEqual(special,{drawn:2,reflected:2,marked:true,penalty:2,cleared:true,unique:55});
+ // Both seats pay the same amount. Verify real effects on multiple targets.
+ for(const side of [0,1]){
+  const stats=await p.evaluate(i=>{
+   const a=G.p[i],b=G.p[1-i];G.t=i;G.mrCampaign=null;busy=false;
+   a.ess=3;a.hp=HPMAX-4;a.hand=['jus'];a.f=[mk('mr16fm0')];b.f=[mk('mr16fm0'),mk('mr16fm1')];
+   const hp=[...a.f,...b.f].map(m=>m.hp);
+   cast(i,0,null);
+   return [a.ess,HPMAX-a.hp,...[...a.f,...b.f].map((m,k)=>hp[k]-m.hp)];
+  },side);
+  assert.deepEqual(stats,[0,2,0,1,1]);
+ }
  await p.evaluate(()=>{scr='shop';render()});
  await p.locator('.asc-shop').waitFor();await snap('shop');
  const profile=()=>p.evaluate(()=>JSON.stringify([PF.c,PF.st,PF.camp17,PF.own,DK]));
