@@ -41,3 +41,15 @@ body .asc-crown.t19-cine small{display:block;color:var(--tint19);font:800 clamp(
 @keyframes t19-flare{0%,14%{transform:translateX(-100%)}100%{transform:translateX(120%)}}
 @media(max-height:480px){body .asc-crown.t19-cine{width:min(88vw,420px)}body .asc-crown.t19-cine b{font-size:23px}}
 @media(prefers-reduced-motion:reduce){body .asc-crown.t19-cine,.t19-weather{display:none!important}}
+/* Keep the transformed boss at the back of the 3D arena unobstructed. */
+#app .mr16-board .sw.t19-duel .mr-cue{
+ left:auto;right:4px;top:4px;transform:none;max-width:36%;padding:4px 6px;
+ text-align:right;animation:none;border-radius:8px
+}
+#app .t19-duel .mr-cue strong{font-size:12px}
+#app .t19-duel .mr-cue small,#app .t19-duel .mr-cue span{font-size:10px}
+#app .t19-duel .mr-cue.mr-turn span{display:none}
+@media(max-height:500px),(max-width:410px){
+ #app .t19-duel .mr-cue span{display:none}
+ #app .t19-duel .mr-cue small{font-size:9px;letter-spacing:0}
+}

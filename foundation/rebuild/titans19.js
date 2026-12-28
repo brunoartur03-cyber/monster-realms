@@ -203,6 +203,7 @@ function titanArena(board,heading){
  if(surface){
   titanTint(surface,element);
   surface.classList.toggle('t19-storm',storm);
+  surface.classList.toggle('t19-duel',!!boss);
   if(PF.efx!==0&&!G.over&&!PAUSE&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
    const layer=document.createElement('div');layer.className='t19-weather';layer.setAttribute('aria-hidden','true');
    const count=mrPerfQuality()===0?5:storm?18:10;
