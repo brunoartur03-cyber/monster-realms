@@ -36,6 +36,8 @@ function patchTitans(html){
  before('const shadow=new THREE.Mesh(new THREE.CircleGeometry(.65,16)', 'titanSculpt(THREE,body,heads,kind,armor,eyes,hide);');
  replace("const animate=g.userData.anim;","titanCrest(g,c);const animate=g.userData.anim;");
  before("mr14RevealTimer=setTimeout(()=>n.remove(),2250);","if(C[id].asc)titanReveal(n,C[id],side);");
+ // Browsing the hand must not switch viewport or request a portrait lock mid-swipe.
+ replace("ev,()=>{if(PF.fs!==0)fsGo()}", "ev,e=>{if(PF.fs!==0&&!e.target.closest?.('.hand,.mr-hand-nav'))fsGo()}");
  before('if(G.mr13Recovery){const b=document.createElement("button")','mrHandNav();');
  replace('function screen(){if(scr', 'function screen(){mrHandResize?.disconnect();if(scr');
  return html;

@@ -15,9 +15,11 @@ async function main(){
    await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():(external.push(r.request().url()),r.abort()));
    await page.goto(origin,{waitUntil:'load',timeout:60000});
    await page.waitForFunction(()=>typeof MR16_CATALOG!=='undefined'&&typeof mr16Fields==='function'&&document.querySelector('#app')?.childElementCount);
+   // Keep the emulated device size when the host supports fullscreen.
+   await page.evaluate(()=>{PF.fs=0});
    await page.getByRole('button',{name:'Começar a testar'}).click({timeout:10000});
    const expected=await page.evaluate(()=>{
-    PF.tutd=1;PF.efx=0;PF.gq=0;SM=2;DEL='F';DK=loadDeck();init(false);G.toss=null;G.t=0;G.tc=5;busy=false;
+    PF.fs=0;PF.tutd=1;PF.efx=0;PF.gq=0;SM=2;DEL='F';DK=loadDeck();init(false);G.toss=null;G.t=0;G.tc=5;busy=false;
     G.p[0].hand=['mr16fchm','mr16fm0','mr16fward'];G.p[0].ess=8;G.p[0].max=8;
     const a=mk('mr16fm1'),b=mk('gla');a.hp=4;a.ab=2;a.gb=1;a.def=true;a.sleep=false;b.sleep=false;
     G.p[0].f=[a];G.p[1].f=[b];render();
@@ -61,16 +63,19 @@ async function main(){
     },[top,bottom,side]);
     assert.ok(dims.safe&&dims.visible===4&&dims.root<=height+1&&dims.overflow<=1,engine+' '+width+' '+JSON.stringify(dims));
     if(width<height){
+     // Even with auto-fullscreen enabled, the pager must leave the viewport alone.
+     await page.evaluate(()=>{PF.fs=1});
      const nav=page.locator('.mr-hand-nav');
      await nav.locator('button[aria-label="Próximas cartas"]').click({timeout:10000});
      assert.equal(await page.locator('.mr-hand-nav b').textContent(),'3–6/6');
      await page.evaluate(async()=>{render();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))});
      const restored=await nav.evaluate(el=>({label:el.querySelector('b').textContent,disabled:el.querySelector('button').disabled,width:el.offsetWidth}));
-     assert.deepEqual(restored.label,'3–6/6',engine+' restore '+JSON.stringify(restored));
+     assert.equal(restored.label,'3–6/6',engine+' restore '+JSON.stringify(restored));
      assert.ok(!restored.disabled&&restored.width>0,engine+' nav '+JSON.stringify(restored));
      assert.ok(await page.locator('.hand .fc').last().evaluate(el=>el.getBoundingClientRect().right<=el.closest('.hand').getBoundingClientRect().right+1));
      await nav.locator('button[aria-label="Cartas anteriores"]').click({timeout:10000});
      assert.equal(await page.locator('.mr-hand-nav b').textContent(),'1–4/6');
+     assert.equal(await page.evaluate(()=>{PF.fs=0;return !!document.fullscreenElement}),false);
      assert.equal(await page.evaluate(()=>G.p[0].ess),8);
     }
     console.log('SAFE AREA PASS '+engine+' '+width+'x'+height);
