@@ -9,7 +9,7 @@ function patchTitans(html){
  function before(s,t){replace(s,t+'\n'+s)}
  before('const wakePowers=',read('titans19.js')+'\n'+read('mobile191.js'));
  before('</body>','<style>'+read('titans19.css')+read('mobile191.css')+'</style>');
- replace('MONSTER REALMS　/　18','MONSTER REALMS　/　20');
+ replace('MONSTER REALMS　/　18','MONSTER REALMS　/　21');
  replace('function ascQuick(key=G?.quick){','function ascQuick(key=G?.quick,duel=!!G?.titanDemo&&scr==="game"){');
  replace('ascLoan={deck,ids:[],quick:key};','ascLoan={deck,ids:[],quick:key,demo:duel?titanStage(key):null};');
  before('OEL=CHS[OPP].el;if(TH){setGd();setTheme()}','if(ascLoan?.demo)OPP=ascLoan.demo.guardian;');
@@ -40,6 +40,6 @@ function patchTitans(html){
  replace("ev,()=>{if(PF.fs!==0)fsGo()}", "ev,e=>{if(PF.fs!==0&&!e.target.closest?.('.hand,.mr-hand-nav'))fsGo()}");
  before('if(G.mr13Recovery){const b=document.createElement("button")','mrHandNav();');
  replace('function screen(){if(scr', 'function screen(){mrHandResize?.disconnect();if(scr');
- return require('./arena20.cjs')(html,read);
+ return require('./duel21.cjs')(require('./arena20.cjs')(html,read),read);
 }
 module.exports={patchTitans};

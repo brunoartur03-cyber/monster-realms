@@ -7,7 +7,7 @@ async function simulation(options){
  const balanceOriginal=typeof mrBalanceEnabled==='function'?mrBalanceEnabled:null;
  
  const original={summon,cast,attack,sfxSummon,sfxSpell,sfxEnd,sfxCmd,sfxOuch,efxNote};
- let tracked=null,rows=[],cards={};
+ let filled=-1,tracked=null,rows=[],cards={};
  const effective=id=>typeof mrBalanceCard==='function'?mrBalanceCard(id):C[id];
  const role=id=>typeof mr16Spell==='function'?mr16Spell(id):id;
  const deck=g=>Object.entries(DPRE[CHS[g].el]).flatMap(([id,n])=>Array(n).fill(id));
@@ -17,7 +17,7 @@ async function simulation(options){
   const x=tracked[side][id]||(tracked[side][id]={played:0,attacks:0});x[kind]++;
  };
  // Intercept only bookkeeping and presentation; invoke the original rule functions.
- summon=function(i,h,d){logCard(i,G.p[i].hand[h],'played');return original.summon(i,h,d)};
+ summon=function(i,h,d){logCard(i,G.p[i].hand[h],'played');const res=original.summon(i,h,d);if(options.comparison&&filled<0&&G.p[i].f.length===4)filled=i;return res};
  cast=function(i,h,t){logCard(i,G.p[i].hand[h],'played');return original.cast(i,h,t)};
  attack=function(i,m,t){logCard(i,m.id,'attacks');return original.attack(i,m,t)};
  render=()=>{};pfSave=()=>true;accAuto=()=>{};
@@ -158,17 +158,31 @@ async function simulation(options){
    decks[customSide]=[...mons,...spells];
   }
   check(decks.every(d=>d.length===30&&d.every(id=>C[id]&&d.filter(x=>x===id).length<=3)), 'bad deck');
-  tracked=[{},{}];AU=[[0,0],[0,0]];scr='game';sel=pend=PS=null;busy=false;
+  filled=-1;tracked=[{},{}];AU=[[0,0],[0,0]];scr='game';sel=pend=PS=null;busy=false;
   G={p:[newPl(decks[0]),newPl(decks[1])],t:starter,tc:0,over:false,dif:options.tower==='legacy'?difOf(4,3):null,log:'',mrDifficulty:difficulty,mrStyle:MR_GUARDIANS[b]};
   if(kind==="live"){G.mrTower=true;G.dif=difOf(TOW.f,TOW.p)}
   if(stage){PF.camp17={v:1,frontier:stage.index,claims:{}};PF.own={};PF.cx[CHR]=0;PF.up15={};G.mrCampaign=stage;G.mrCampaignElement=ELEM(DEL);G.mrStyle=stage.style}
   draw(G.p[0],5);draw(G.p[1],5+(G.dif?.d||0));
   const start=performance.now(),plays=PF.st.play||0,coins=PF.c;
-  for(let t=0;t<120&&!G.over;t++){
+  let down=-1,actions=0;
+  const mark=()=>{
+   if(down>=0||G.over)return;
+   const diff=G.p[0].f.length-G.p[1].f.length;
+   if(Math.abs(diff)>=2)down=diff<0?0:1
+  };
+  if(options.combat21){
+   open21(starter,options.cap);
+   swap21(0,mull21(0));swap21(1,mull21(1));round21();
+   while(!G.over){
+    check(++actions<600,'action limit');
+    const move=choose21(G.t,options.style||'normal');
+    if(G.r21.phase==='fight'&&G.r21.passes===1&&move.k==='pass')mark();check(step21(move,true),'invalid '+move.k);invariant()
+   }
+  }else for(let t=0;t<120&&!G.over;t++){
    const i=(starter+t)%2;G.t=i;busy=false;startTurn(i);invariant();
    if(!G.over){
     if((kind==='live'||kind==='campaign')&&i===1){busy=true;await aiPlay();busy=false}
-    else policy(i);
+    else policy(i);if(t%2===1)mark();
     invariant();
    }
   }
@@ -180,10 +194,23 @@ async function simulation(options){
   const winner=G.over==='win'?0:1;
   if(kind==='mirror')addCardStats(decks,winner);
   const why=G.p[0].out||G.p[1].out?'deck':G.p[0].hp<=0||G.p[1].hp<=0?'hp':'other';
-  rows.push({kind,profile,customSide,a,b,relation:a===b?'mirror':(ADV[ELEM(CHS[a].el)]||[]).includes(ELEM(CHS[b].el))?'advantage':(ADV[ELEM(CHS[b].el)]||[]).includes(ELEM(CHS[a].el))?'disadvantage':'neutral',seed,starter,difficulty,winner,turns:G.tc,why,ms:Math.round(performance.now()-start),abilities:AU.map(x=>x[0])});
+  rows.push({kind,profile,customSide,a,b,down,filled,actions,rounds:options.combat21?G.r21.round:Math.ceil(G.tc/2),relation:a===b?'mirror':(ADV[ELEM(CHS[a].el)]||[]).includes(ELEM(CHS[b].el))?'advantage':(ADV[ELEM(CHS[b].el)]||[]).includes(ELEM(CHS[a].el))?'disadvantage':'neutral',seed,starter,difficulty,winner,turns:G.tc,why,ms:Math.round(performance.now()-start),abilities:AU.map(x=>x[0])});
  }
  try{
   const keys=[...KEYS];
+  if(options.comparison){
+   const keys8=Array.from(new Set(keys.map(k=>ELEM(CHS[k].el))));
+   check(keys8.length===8,'eight realms');
+   const keyFor=e=>keys.find(k=>ELEM(CHS[k].el)===e);
+   for(const [i,el] of keys8.entries())for(const [j,foe] of keys8.entries()){
+    const profile=options.profile||'starter';
+    for(let k=0;k<options.seeds;k++){
+     const seed=(Math.imul(k+1+(options.offset||0),2654435761)^Math.imul(i+1,1597334677)^Math.imul(j+1,2246822519))>>>0;
+     for(const starter of [0,1])await runMatch(keyFor(el),keyFor(foe),seed,starter,'normal','mirror',profile,profile==='starter'?-1:k%2)
+    }
+   }
+   return rows.map(r=>[ELEM(CHS[r.a].el),ELEM(CHS[r.b].el),r.starter,r.winner,r.rounds,r.down,r.relation,r.customSide,r.why,r.filled])
+  }
   if(options.towerLab){
    for(const a of keys)for(const level of ['easy','normal','hard'])for(let i=0;i<keys.length;i++)for(let k=0;k<options.seeds;k++)for(let t=0;t<2;t++){
     const seed=(Math.imul(k+1,2654435761)^Math.imul(i+1,1597334677))>>>0;
@@ -257,4 +284,5 @@ async function main(){
  console.log('ROUND_ROBIN '+JSON.stringify({relations,campaignRates,mode:process.env.MR_REFINEMENT==='0'?'15.0':process.env.MR_COLLECTION==='0'?'15.1':'19',comparison,seeds,matrix,customRates}));
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
 }
-main().catch(e=>{console.error(e);process.exitCode=1});
+module.exports={simulation};
+if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1});

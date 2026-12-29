@@ -18,6 +18,7 @@ async function main(){
    // Keep the emulated device size when the host supports fullscreen.
    await page.evaluate(()=>{PF.fs=0});
    await page.getByRole('button',{name:'Começar a testar'}).click({timeout:10000});
+   if(engine==="Chromium")await require("./test_tutorial21_browser.cjs")(page);
    const expected=await page.evaluate(()=>{
     PF.fs=0;PF.tutd=1;PF.efx=0;PF.gq=0;SM=2;DEL='F';DK=loadDeck();init(false);G.toss=null;G.t=0;G.tc=5;busy=false;
     G.p[0].hand=['mr16fchm','mr16fm0','mr16fward'];G.p[0].ess=8;G.p[0].max=8;
@@ -124,6 +125,7 @@ async function main(){
     await page.reload({waitUntil:'load',timeout:60000});await page.waitForFunction(()=>PF?.own?.mr16fm0===1);
     assert.equal(await page.evaluate(()=>PF.c),380);
     await require("./test_arena20_browser.cjs")(page);
+    await require("./test_duel21_browser.cjs")(page);
    }
    assert.deepEqual(external,[],engine+' external requests');assert.deepEqual(errors,[],engine+' page errors');
    await context.close();await browser.close();browser=null;
