@@ -1,4 +1,5 @@
 'use strict';
+const {waitGuestView}=require('./wait_guest_view.cjs');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
 const {chromium,firefox,webkit}=require('playwright');
 const {createGuestDist}=require('./guest-beta.cjs'),{createServer}=require('./guest-server.cjs');
@@ -14,7 +15,7 @@ async function main(){
    page.on('pageerror',e=>errors.push(e.message));
    await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():(external.push(r.request().url()),r.abort()));
    await page.goto(origin,{waitUntil:'load',timeout:60000});
-   await page.waitForFunction(()=>typeof MR16_CATALOG!=='undefined'&&typeof mr16Fields==='function'&&document.querySelector('#app')?.childElementCount);
+   await waitGuestView(page,()=>typeof MR16_CATALOG!=='undefined'&&typeof mr16Fields==='function'&&document.querySelector('#app')?.childElementCount);
    // Keep the emulated device size when the host supports fullscreen.
    await page.evaluate(()=>{PF.fs=0});
    await page.getByRole('button',{name:'Começar a testar'}).click({timeout:10000});
@@ -122,7 +123,7 @@ async function main(){
     await page.evaluate(()=>{scr='deck';render()});
     await page.locator('.dtile.col[data-card="mr16fm0"]').click();await page.getByRole('dialog').waitFor();
     assert.match(await page.getByRole('dialog').innerText(),/Raposa das Brasas/);await page.getByRole('button',{name:'Fechar detalhes'}).click();
-    await page.reload({waitUntil:'load',timeout:60000});await page.waitForFunction(()=>PF?.own?.mr16fm0===1);
+    await page.reload({waitUntil:'load',timeout:60000});await waitGuestView(page,()=>PF?.own?.mr16fm0===1);
     assert.equal(await page.evaluate(()=>PF.c),380);
     await require("./test_arena20_browser.cjs")(page);
     await require("./test_duel21_browser.cjs")(page);

@@ -1,4 +1,5 @@
 'use strict';
+const {waitGuestView}=require('./wait_guest_view.cjs');
 const assert=require('node:assert/strict');
 module.exports=async function duel21(page){
  await page.setViewportSize({width:393,height:852});
@@ -12,7 +13,7 @@ module.exports=async function duel21(page){
  for(let i=0;i<4;i++)await page.locator('.d21-hand button').nth(i).click({timeout:5000});
  assert.equal(await page.locator('.d21-hand [aria-pressed=true]').count(),3);
  await click('.d21-sheet .gold');
- await page.waitForFunction(()=>G.r21.round===1&&!G.t);
+ await waitGuestView(page,()=>G.r21.round===1&&!G.t);
  assert.deepEqual(await page.evaluate(()=>[G.p[0].hand.length,G.p[0].deck.length,G.p[0].ess,G.p[0].bank,G.p[1].max,G.p[0].hp,G.p[1].hp]),[5,25,2,0,2,16,16]);
  await click('.d21-info');await click('.d21-sheet button');
  await page.evaluate(()=>{
@@ -21,7 +22,7 @@ module.exports=async function duel21(page){
  await click('.hand [data-k=h][data-i="0"]');
  await page.getByRole('button',{name:'Jogar carta'}).click({timeout:5000});
  await click('[data-k=sumA]');
- await page.waitForFunction(()=>!G.t&&G.r21.passes===1);
+ await waitGuestView(page,()=>!G.t&&G.r21.passes===1);
  await click('.sb [data-k=end]');
  assert.deepEqual(await page.evaluate(()=>[G.r21.phase,G.p[0].f.length,legal21({k:'hit',a:0,b:-1})]),['fight',1,false]);
  const expected=await page.evaluate(()=>{
