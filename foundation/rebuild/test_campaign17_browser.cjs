@@ -11,6 +11,7 @@ async function main(){
   page.on('pageerror',e=>errors.push(e.message));await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():(outside.push(r.request().url()),r.abort()));
   await page.goto(origin,{waitUntil:'load',timeout:60000});
   await page.getByRole('button',{name:'Começar a testar'}).click({timeout:10000});
+  await page.getByRole("button",{name:"Pular tutorial"}).click();
   await page.evaluate(()=>{PF.tutd=1;PF.c=300;PF.own={};PF.tp=4;PF.gq=0;SM=2;DEL='F';DK=loadDeck();pfSave();scr='lobby';render()});
   await page.getByRole('button',{name:/Campanha 0\/24/}).click();
   assert.equal(await page.locator('.mr17-realm').count(),8);

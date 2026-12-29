@@ -7,6 +7,7 @@ async function checkAscension(p,origin){
  const button=name=>p.getByRole('button',{name});
  await p.goto(origin,{timeout:60000});
  await button('Começar a testar').waitFor();await snap('hello');await button('Começar a testar').click();
+ await button('Pular tutorial').click();
  await p.evaluate(()=>{PF.tutd=1;SM=2;PF.efx=1;PF.gq=0;PF.own={};PF.c=300;PF.camp17={frontier:3};CHR='f';DEL='F';DK=loadDeck();scr='lobby';render()});
  await p.locator('.asc-entry').click();await p.locator('.asc-gallery').waitFor();
  assert.equal(await p.locator('.asc-gallery img').count(),11);
