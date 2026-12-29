@@ -101,12 +101,15 @@ function patchCollection(html){
  once("shopItems().forEach((it,i)=>{\n  if(it.t!==last)", "shopItems().forEach((it,i)=>{\n  if(it.t==='card'||it.t==='pk')return;\n  if(it.t!==last)");
  once("A.innerHTML=wrapM('Loja',`<p class=\"mt-p\">Compre com moedas ganhas em missões e fases da Torre. Auras valem para o Guardião escolhido.</p>${h}`)}",
  "A.innerHTML=wrapM('Loja',`<p class=\"mt-p\">Suas moedas: <b>🪙 ${PF.c}</b> · Escolha cartas para sua coleção. Use moedas do jogo, sem dinheiro real.</p><section id=\"mr16Catalog\"></section>${h}`);mr16Shop()}");
+ // The floating install prompt used to cover the lobby dock. Keep it in settings.
+ once("(scr==='cfg'||scr==='lobby'||scr==='menu')&&!app.querySelector('.instBtn')", "scr==='cfg'&&!app.querySelector('.instBtn')");
  // The legacy visual shop triples every price. Keep cosmetics unchanged,
  // but card prices now use the displayed, deliberately affordable catalog value.
  once("shopItems=function(){return o().map(it=>Object.assign(it,{p:it.p*3}))}","shopItems=function(){return o().map(it=>Object.assign(it,{p:it.t==='card'?it.p:it.p*3}))}");
- // The last original script installs a themed shop override. Route its
- // default and card tabs to the new collection, leaving treasure cosmetics intact.
- once("shopScreen=function(A){const items=shopItems();","shopScreen=function(A){if(SHV!=='2'){A.innerHTML=wrapM('Loja','<div class=\"shp-tabs\"><button class=\"on\" data-k=\"shv\" data-i=\"1\">🃏 Cartas</button><button data-k=\"shv\" data-i=\"2\">💰 Tesouros</button></div><p class=\"mt-p\">Escolha cartas e aprimoramentos com moedas de jogo. Nenhuma compra usa dinheiro real.</p><section id=\"mr16Catalog\"></section>');mr16Shop();queueMicrotask(mr15Shop);return}const items=shopItems();");
+ // Only the guest build replaces the legacy themed store.
+ const local=file=>fs.readFileSync(path.join(__dirname,file),'utf8');
+ range("let SHV='';const mImg=", "{const o=act0;act0=function(k,i){\n if(k==='rkt')",local('shop21.js')+'\n');
+ once('</body>','<style>'+local('shop21.css')+'</style></body>');
  // Reserved helper insertion next to the current shop, before users can interact.
  once("function mr15Shop(){",`
 function mr16BuyCard(id){
@@ -154,7 +157,12 @@ function mr15Shop(){`);
  once('const mr14ArtCache=new Map();',"Object.assign(mr14Palette,{G:mr14Palette.B,A:mr14Palette.W,T:mr14Palette.R});const mr14ArtCache=new Map();");
  const artFile=path.join(__dirname,'collection16-art.json');
  const art=fs.existsSync(artFile)?JSON.parse(fs.readFileSync(artFile,'utf8')):[];
- once('function mr14ArtURL(id){','const MR16_ART='+JSON.stringify(art)+';\nfunction mr14ArtURL(id){if(Number.isInteger(C[id]?.artIndex)&&MR16_ART[C[id].artIndex])return MR16_ART[C[id].artIndex];');
+ const neutrals=Object.fromEntries(Array.from('abcdef',suffix=>{
+  const id='mr15'+suffix;
+  const bytes=fs.readFileSync(path.join(__dirname,'neutrals',id+'.webp'));
+  return [id,'data:image/webp;base64,'+bytes.toString('base64')];
+ }));
+ once('function mr14ArtURL(id){','const MR21_NEUTRAL='+JSON.stringify(neutrals)+';\nconst MR16_ART='+JSON.stringify(art)+';\nfunction mr14ArtURL(id){if(MR21_NEUTRAL[id])return MR21_NEUTRAL[id];if(Number.isInteger(C[id]?.artIndex)&&MR16_ART[C[id].artIndex])return MR16_ART[C[id].artIndex];');
  // All card UI paths use the same full image.
  range('const art=(SPV[id]&&(SPV[id].b||SPV[id].a||SPV[id].k||SPV[id].f)||SPR[id])?','\nconst tg=',"const art=\x60<div class=\"art\" data-em=\"\${EM[c.e]||''}\" style=\"background-image:url('\${mr14ArtURL(id)}');background-size:contain;background-color:#0008\"></div>\x60;");
  return html;
