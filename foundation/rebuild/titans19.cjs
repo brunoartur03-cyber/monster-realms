@@ -39,6 +39,13 @@ function patchTitans(html){
  // Use clicks only. A touchend also fires when a scroll finishes.
  replace("['click','touchend'].forEach(ev=>document.addEventListener(ev,()=>{if(PF.fs!==0)fsGo()},true));",
   "document.addEventListener('click',e=>{if(PF.fs!==0&&!e.target.closest?.('.hand,.mr-hand-nav'))fsGo()},true);");
+ // Native controls support touch, keyboard and delegated clicks in WebKit.
+ const avatar=html.match(/<div class="lav" data-k="chr" title="Trocar Guardião" [^>]+><\/div>/)?.[0];
+ const row=html.match(/<div class="chc [^`]+data-k="pick"[^`]+/)?.[0];
+ if(!avatar||!row)throw Error('Guardian buttons missing');
+ replace(avatar,avatar.replace('<div ','<button type="button" aria-label="Meu perfil" ').replace('</div>','</button>'));
+ replace(row,row.replace('<div ','<button type="button" aria-pressed="${CHR===k}" ')
+  .replace(/<\/div>$/,'</button>').replace(/<(\/?)div\b/g,'<$1span'));
  before('function chrScreen(A){',read('navigation212.js'));
  replace("if(scr==='chr')return chrScreen(A);","if(scr==='chr')return mrSelectionPage(A,chrScreen,true);");
  replace("if(scr==='field')return fieldScreen(A);","if(scr==='field')return mrSelectionPage(A,fieldScreen,false);");

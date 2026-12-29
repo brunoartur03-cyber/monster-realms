@@ -31,3 +31,5 @@
  #app.mr13-deck-screen>.bar{position:sticky;bottom:0;z-index:2;flex:none;padding-block:5px;background:#0b1020}
 }
 #app>.menu .dp button.on{color:#281742;background:#ffe29c;border-color:#ffe29c}
+#app .lhud button.lav{padding:0;flex:none;touch-action:manipulation;box-sizing:content-box}
+#app>.menu button.chc{color:#fff;font:15px system-ui;text-align:left;justify-content:flex-start;width:100%;touch-action:manipulation}
