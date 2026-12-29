@@ -36,8 +36,13 @@ function patchTitans(html){
  before('const shadow=new THREE.Mesh(new THREE.CircleGeometry(.65,16)', 'titanSculpt(THREE,body,heads,kind,armor,eyes,hide);');
  replace("const animate=g.userData.anim;","titanCrest(g,c);const animate=g.userData.anim;");
  before("mr14RevealTimer=setTimeout(()=>n.remove(),2250);","if(C[id].asc)titanReveal(n,C[id],side);");
- // Browsing the hand must not switch viewport or request a portrait lock mid-swipe.
- replace("ev,()=>{if(PF.fs!==0)fsGo()}", "ev,e=>{if(PF.fs!==0&&!e.target.closest?.('.hand,.mr-hand-nav'))fsGo()}");
+ // Use clicks only. A touchend also fires when a scroll finishes.
+ replace("['click','touchend'].forEach(ev=>document.addEventListener(ev,()=>{if(PF.fs!==0)fsGo()},true));",
+  "document.addEventListener('click',e=>{if(PF.fs!==0&&!e.target.closest?.('.hand,.mr-hand-nav'))fsGo()},true);");
+ before('function chrScreen(A){',read('navigation212.js'));
+ replace("if(scr==='chr')return chrScreen(A);","if(scr==='chr')return mrSelectionPage(A,chrScreen,true);");
+ replace("if(scr==='field')return fieldScreen(A);","if(scr==='field')return mrSelectionPage(A,fieldScreen,false);");
+ before('</body>','<style>'+read('navigation212.css')+'</style>');
  before('if(G.mr13Recovery){const b=document.createElement("button")','mrHandNav();');
  replace('function screen(){if(scr', 'function screen(){mrHandResize?.disconnect();if(scr');
  return require('./duel21.cjs')(require('./arena20.cjs')(html,read),read);

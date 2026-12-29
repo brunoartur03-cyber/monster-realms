@@ -66,6 +66,7 @@ module.exports=async function shop21(browser,origin,engine){
    const rect=await end.boundingBox();assert.ok(rect.y+rect.height<=height+1&&rect.x+rect.width<=width+1);
   }
   await tap('Voltar ao lobby');await page.locator('.asc-dock').waitFor();assert.deepEqual(errors,[]);
+  await require("./test_navigation212_browser.cjs")(page,engine);assert.deepEqual(errors,[]);
   console.log('SHOP21 PASS',engine,all.n,'images, mobile navigation, last item, balances and equipment')
  }finally{await context.close()}
 };

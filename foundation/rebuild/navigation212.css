@@ -1,0 +1,33 @@
+/* The fixed game viewport cannot scroll. Menus own their vertical gestures.
+   The shop, battle board and lobby already have their own gesture surfaces. */
+#app>.menu,#app>.shp:not(.shop21),#app>.rk2,#app>.mt{
+ box-sizing:border-box;min-height:0;min-width:0;max-height:100%;overflow-x:hidden;overflow-y:auto;
+ touch-action:pan-y pinch-zoom;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch
+}
+#app>.shp:not(.shop21){flex:1 1 0%;width:100%}
+#app>.shp:not(.shop21)>.shp-bg{pointer-events:none}
+#app>.shp:not(.shop21)>.rk2>.rk2-top{
+ position:sticky;top:0;background:#110e24;z-index:2;padding-block:5px
+}
+#app>.menu{width:100%;max-width:660px;flex:1 1 0%;margin:0 auto;padding:8px;gap:10px;
+ color:#f5efff;scroll-padding-block:12px;scrollbar-color:#9480c4 #16142c}
+#app>.menu>*{flex-shrink:0;min-width:0;box-sizing:border-box}
+#app>.menu h1{font:700 clamp(23px,5vw,30px) Georgia,serif;color:#ffe6a1;padding:4px 0}
+#app>.menu p,#app>.menu .chc small{color:#c7cce0}
+#app>.menu .chc{background:#141c33;border-color:#403b60;box-shadow:none;min-height:74px}
+#app>.menu .chc.on{border-color:var(--cc);box-shadow:inset 4px 0 var(--cc);background:#252442}
+#app>.menu .chc .av{width:58px;height:58px}
+#app>.menu .fpv0 .fsky{background:radial-gradient(ellipse at 50% 0%,#7852a9,transparent 70%),linear-gradient(#10162e,#303965)}
+#app>.menu .dp button{min-height:42px;padding-inline:9px}
+#app>.selection-controls{width:100%;max-width:660px;flex:none;box-sizing:border-box;
+ display:flex;gap:8px;margin:0 auto;padding:6px 8px;border-top:1px solid #685e89}
+#app>.selection-controls button{min-height:44px;padding:8px;border:1px solid #b8a1f3;background:#302546;color:#fff}
+#app>.selection-controls [data-k="home"]{color:#301e08;background:linear-gradient(#ffe595,#e0a54a);border-color:#edc579}
+/* Side-by-side desktop grids pass the gesture to the page at their limits.
+   On touchscreens the two grids are part of the same native scroll area. */
+#app.mr13-deck-screen .dgrid{overscroll-behavior-y:auto}
+@media(max-width:759px),(any-pointer:coarse){
+ #app.mr13-deck-screen .dbuild .dgrid{max-height:none;overflow:visible}
+ #app.mr13-deck-screen>.bar{position:sticky;bottom:0;z-index:2;flex:none;padding-block:5px;background:#0b1020}
+}
+#app>.menu .dp button.on{color:#281742;background:#ffe29c;border-color:#ffe29c}
