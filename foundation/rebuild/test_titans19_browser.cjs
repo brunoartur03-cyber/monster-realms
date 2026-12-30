@@ -40,8 +40,8 @@ async function checkTitans(p){
    const p=setup()[side];G.t=side;p.hp=25;p.ess=8;p.f=[];
    p.hand=smallFirst?['mr16fm0','mr16fm1','mr16fm0']:['mr16fm1','mr16fm0','mr16fm0'];
    summon(side,0,false);summon(side,0,false);
-   ok(p.hp===(smallFirst?27:28)&&p.f.every(m=>m.gb===Number(smallFirst)),'combo order');
-   summon(side,0,false);ok(p.hp===(smallFirst?29:30),'combo repeated');
+   ok(p.hp===28&&p.f.every(m=>m.gb===1),'combo order');
+   summon(side,0,false);ok(p.hp===30&&p.f[2].gb===0,'combo repeated');
    startTurn(side);ok(p.f.every(m=>m.gb===0),'defense not cleared')
   }
   PF.chain19=PF.crystals19=0;const initial=ascShards();

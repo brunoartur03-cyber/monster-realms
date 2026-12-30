@@ -5,8 +5,8 @@ const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib');
 const {configure,validate}=require('./build.cjs');
 const root=path.resolve(__dirname,'../..');
 const stagingURL='https://disabledbeta.supabase.co',stagingKey='sb_publishable_disabled',stagingOrigin='https://guest-preview.invalid';
-const label='Monster Realms — Beta 21.2 (convidado)';
-const notice='Beta 21: modo convidado. Seu progresso fica neste navegador. Login, nuvem, ranking online e multiplayer estão desativados.';
+const label='Monster Realms — Beta 22.0 (convidado)';
+const notice='Beta 22 · Progresso local. Para jogar com um amigo, use Duelo → VS por código. Login, nuvem e ranking estão desativados.';
 function guestHTML(raw,{experience=true,tower=true,progression=true,refinement=true,collection=true,visuals=true,campaign=true}={}){
  let html=configure(raw,stagingURL,stagingKey,stagingOrigin);
  const once=(a,b)=>{const i=html.indexOf(a);if(i<0||html.indexOf(a,i+a.length)>=0)throw Error('Marcador do beta mudou: '+a.slice(0,90));html=html.slice(0,i)+b+html.slice(i+a.length)};
@@ -26,7 +26,7 @@ async function accBoot(){
 }
 async function accAuto(){}
 async function accAct(){ACC.m=${JSON.stringify(notice)};render()}
-function accHtml(){return '<div class="mt-c"><div class="mt-i"><b>Modo convidado · Beta 21.2</b><small>Progresso salvo apenas neste navegador. Use a exportação de save se quiser guardar uma cópia. Login e nuvem estão desativados.</small></div></div>'}
+function accHtml(){return '<div class="mt-c"><div class="mt-i"><b>Modo convidado · Beta 22.0</b><small>Progresso salvo apenas neste navegador. Use a exportação de save se quiser guardar uma cópia. Login e nuvem estão desativados.</small></div></div>'}
 `);
  once('async function rpc(fn,args,anon){','async function rpc(fn,args,anon){throw Error("Serviços online desativados neste beta");');
  replaceRange('function netLib(){','function bcJoin(', "function netLib(){return Promise.reject(Error('Multiplayer desativado neste beta'))}\n");
@@ -65,9 +65,9 @@ function createGuestDist(raw,out,assets=root,options){
  fs.writeFileSync(path.join(out,'index.html.gz'),zlib.gzipSync(html,{level:6}));
  fs.writeFileSync(path.join(out,'index.html.br'),zlib.brotliCompressSync(html,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:5}}));
  for(const f of ['icon-192.png','icon-512.png','apple-touch-icon.png'])if(fs.existsSync(path.join(assets,f)))fs.copyFileSync(path.join(assets,f),path.join(out,f));
- const manifest={name:label,short_name:'MR Beta 21.2',start_url:'/',scope:'/',display:'standalone',background_color:'#120c28',theme_color:'#120c28',icons:[192,512].filter(n=>fs.existsSync(path.join(out,'icon-'+n+'.png'))).map(n=>({src:'/icon-'+n+'.png',sizes:n+'x'+n,type:'image/png'}))};
+ const manifest={name:label,short_name:'MR Beta 22.0',start_url:'/',scope:'/',display:'standalone',background_color:'#120c28',theme_color:'#120c28',icons:[192,512].filter(n=>fs.existsSync(path.join(out,'icon-'+n+'.png'))).map(n=>({src:'/icon-'+n+'.png',sizes:n+'x'+n,type:'image/png'}))};
  fs.writeFileSync(path.join(out,'manifest.webmanifest'),JSON.stringify(manifest));
- fs.writeFileSync(path.join(out,'privacidade.html'),'<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Privacidade — Monster Realms Beta 21</title><body><h1>Privacidade do beta</h1><p>O progresso e o nick ficam armazenados no navegador neste modo convidado. Não há login, conta, sincronização de progresso ou partidas online neste ambiente. O provedor de hospedagem pode processar metadados técnicos das requisições para entregar o site.</p><p><a href="/">Voltar ao jogo</a></p></body></html>');
+ fs.writeFileSync(path.join(out,'privacidade.html'),'<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Privacidade — Monster Realms Beta 22</title><body><h1>Privacidade do beta</h1><p>O progresso e o nick ficam no navegador. No VS por código, o servidor processa apenas a sala, o elemento e as jogadas na memória temporária do serviço beta. As salas expiram em até 45 minutos. Não envie seu código a desconhecidos. Não há login, conta, sincronização de progresso ou partidas online neste ambiente. O provedor de hospedagem pode processar metadados técnicos das requisições para entregar o site.</p><p><a href="/">Voltar ao jogo</a></p></body></html>');
  console.log('Guest beta built; HTML bytes:',Buffer.byteLength(html),'(gzip:',fs.statSync(path.join(out,'index.html.gz')).size,', br:',fs.statSync(path.join(out,'index.html.br')).size,') · media:',files,'files /',bytes,'bytes');
 }
 if(require.main===module)createGuestDist(fs.readFileSync(path.join(root,'index.html'),'utf8'),path.join(root,'guest-dist'));

@@ -171,6 +171,7 @@ async function simulation(options){
    if(Math.abs(diff)>=2)down=diff<0?0:1
   };
   if(options.combat21){
+   if(options.quick){G.fast22=true;G.p=[a,b].map(k=>newPl(deck22(CHS[k].el)));for(const p of G.p)draw(p,5)}
    open21(starter,options.cap);
    swap21(0,mull21(0));swap21(1,mull21(1));round21();
    while(!G.over){

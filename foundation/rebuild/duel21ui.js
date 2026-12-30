@@ -13,18 +13,27 @@ function start21(){
 }
 function mode21(){
  if(document.querySelector('.d21-shade'))return;
- const {part,btn,cover,dialog}=panel21('Duelo dos Reinos','BETA 21   /   ESCOLHA AS REGRAS');
+ const {part,btn,cover,dialog}=panel21('Duelo dos Reinos','BETA 22   /   ESCOLHA O MODO');
  const art=part('div','','d21-art');
  art.style.backgroundImage='linear-gradient(90deg,#080e21cf,transparent),url('+MR17_REALM_ART[ELEM(DEL)]+')';
  art.textContent=EN[ELEM(DEL)]+' · '+mrDifficultyLabel(mrDifficulty(PF.aiDifficulty));
- part('p','Os dois começam com '+RULE21.lp+' LP e 2 de essência. Cada lado faz uma ação por vez. A iniciativa alterna a cada rodada.');
+ part('p','Rápido usa uma formação de 20 cartas e 12 LP. Rodadas usa seu baralho completo de 30 e 16 LP.');
+ btn('Duelo rápido · 20 cartas',()=>{cover.remove();go22({mine:DEL,opp:CHS[metaOpp()].el})},'fast22');
+ btn('VS por código · 2 jogadores',()=>{cover.remove();versus22()});
+ btn('Academia · 3 treinos',()=>{cover.remove();school22()});
+ btn('Guia do lobby',()=>{cover.remove();tour22()},'quiet');
  part('p','Prepare seu campo, depois lute. Dois passes seguidos encerram cada fase. Cada lado pode atacar duas vezes por rodada. Troque até três cartas antes de começar.');
- btn('Jogar com rodadas',()=>{cover.remove();start21()},'gold').focus();
+ btn('Jogar com rodadas',()=>{cover.remove();start21()},'gold');dialog.querySelector('button').focus({preventScroll:true});
  btn('Clássico · Beta 20',()=>{cover.remove();TOW.on=false;init(false)});
  btn('Voltar',()=>cover.remove(),'quiet');
  dialog.onkeydown=e=>{if(e.key==='Escape')cover.remove()}
 }
 function begin21(){
+ if(G.room22)return applyRoom22(launch22.room);
+ if(G.lesson22){
+  open21(G.lesson22===2?1:0);busy=false;
+  swap21(0,[]);swap21(1,[]);round21();render();return
+ }
  open21(Math.random()<.5?0:1);
  swap21(1,mull21(1));busy=false;
  G.r21.swap=new Set();G.log='Escolha sua mão inicial.';render()
@@ -35,6 +44,7 @@ function hand21(board){
  part('p','Marque até 3 cartas para substituir. As descartadas voltam ao baralho depois da compra.');
  const row=part('div','','d21-hand');
  const go=btn('Manter as cinco',()=>{
+  if(G.room22)return send22({k:"swap",slots:[...take]});
   if(G.r21!==r||!swap21(0,[...take]))return;
   delete r.swap;round21();paint21()
  },'gold');
@@ -77,7 +87,8 @@ function reaction21(board){
  const {part,btn}=panel21('Sua reação',G.p[0].bank+' ✦ NA RESERVA   /   UMA REAÇÃO POR RODADA',board);
  part('h3',C[m.id].n+' → '+(target?C[target.id].n:'Guardião'));
  part('p','Dano previsto · '+f.dmg+' no alvo'+(f.overflow?' e '+f.overflow+' no Guardião':'')+' · '+f.counter+' no atacante.');
- const choose=k=>{if(G.r21===r&&strike21(k))paint21()};
+ if(G.lesson22)part('p','Dica · Barreira evita até 2 de dano. Se a perda for pequena, aceite para guardar a reserva.');
+ const choose=k=>{if(G.room22)return send22({k:'react',value:k});if(G.r21===r&&strike21(k))paint21()};
  for(const k of options21(0,target)){
   const [title,cost,desc]=REACT21[k];const b=btn(cost+' ✦  '+title,()=>choose(k),'reaction');
   const help=document.createElement('span');help.textContent=desc;b.append(help)
@@ -90,12 +101,12 @@ function paint21(){
 function schedule21(){
  clearTimeout(aiTimer21);
  const game=G,r=game?.r21,seq=r?.seq;
- if(!r||r.phase==='swap'||!mrBattleCurrent(game)||PAUSE||r.wait||!game.t)return;
+ if(game?.room22||!r||r.phase==='swap'||!mrBattleCurrent(game)||PAUSE||r.wait||!game.t)return;
  aiTimer21=setTimeout(function reply(){
   if(!mrBattleCurrent(game)||game.r21!==r||r.seq!==seq||!game.t||r.wait||PAUSE)return;
   if(mr14Dialog){aiTimer21=setTimeout(reply,350);return}
   const style=game.mrDifficulty==='normal'?({aggro:'aggressive',control:'control',guardian:'control'}[game.mrStyle]||'normal'):game.mrDifficulty;
-  const x=choose21(1,style);
+  const x=game.lesson22?teacher22():choose21(1,style);
   if(!step21(x))step21({k:'pass'});
   paint21()
  },PF.efx===0?350:850)
@@ -119,10 +130,12 @@ function detail21(kind,index,ref){
 }
 function handle21(k,i){
  const g=G,r=g.r21,p=g.p[0];
- if(k==='again'&&g.over){start21();return true}
+ if(g.over&&g.lesson22&&(k==='again'||k==='next22')){lesson22(k==='again'?g.lesson22:Math.min(3,g.lesson22+1));return true}
+ if(k==='again'&&g.over){if(g.fast22)go22({mine:DEL,opp:CHS[metaOpp()].el});else start21();return true}
+ if(g.room22&&['surr','pause'].includes(k)){leave22();return true}
  if(!['h','own','en','eg','og','ab','def','end','sumA','sumD','sumX'].includes(k))return false;
  if(PAUSE||g.over||g.t||r.wait||r.phase==='swap'||busy)return true;
- const play=x=>{if(!step21(x))g.log='Jogada indisponível nesta fase.';paint21()};
+ const play=x=>{if(g.room22)return send22(x);if(!step21(x))g.log='Jogada indisponível nesta fase.';paint21()};
  if(k==='sumX'){paint21();return true}
  if(k==='sumA'||k==='sumD'){
   if(PS?.g===g&&PS.seq===r.seq&&PS.id===p.hand[PS.h])play({k:'play',h:PS.h,def:k==='sumD'});
@@ -175,6 +188,8 @@ function view21(){
   const tip=prepare?'Invoque ou passe':p.f.some(m=>can21(0,m))?'Ataque ou passe':'Magia ou passe';
   log.textContent=(G.log||'')+' · '+tip
  }
+ coach22(board,log);
+ if(G.room22){roomView22(board,log);return}
  if(r.phase==='swap')hand21(board);
  else if(r.wait)reaction21(board);
  else schedule21()

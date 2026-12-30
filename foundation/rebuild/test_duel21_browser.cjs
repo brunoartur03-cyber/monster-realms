@@ -84,7 +84,7 @@ module.exports=async function duel21(page){
  });
  assert.deepEqual(cases,Array(8).fill(true));
  await page.evaluate(()=>{G.over='lose';scr='lobby';render()});
- await click('.asc-dock [data-k=play]');await click('.d21-sheet button:not(.gold)');
+ await click('.asc-dock [data-k=play]');await page.getByRole('button',{name:'Clássico · Beta 20',exact:true}).click();
  assert.equal(await page.evaluate(()=>!!G.toss&&!G.r21),true);
  console.log('DUEL21 PASS · deck swap, phase, summon, attack, retaliation, reactions, reserve, classic');
 };

@@ -30,7 +30,7 @@ async function main(){
   browser=await chromium.launch({headless:true,executablePath:process.env.MR_CHROMIUM||undefined,args:['--no-sandbox','--disable-gpu']});
   const page=await browser.newPage();await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
   page.on('pageerror',e=>console.error(e.message.slice(0,130)));await page.goto(origin);
-  const rows=await page.evaluate(simulation,{seeds,offset:+offset,comparison:true,combat21:mode!=='classic',cap:+mode,style,profile});
+  const rows=await page.evaluate(simulation,{seeds,offset:+offset,comparison:true,quick:process.env.MR_QUICK==='1',combat21:mode!=='classic',cap:+mode,style,profile});
   assert.equal(rows.length,seeds*128);console.log(JSON.stringify({mode,style,profile,offset:+offset,...report(rows)}))
  }finally{await browser?.close();server.close()}
 }

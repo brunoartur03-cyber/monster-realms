@@ -18,7 +18,7 @@ function tutorialScreen(A){
    ['Usar Pulso','Atacar uma criatura'],0,'O golpe normal tem um alvo. O Pulso atinge todas as criaturas visíveis.','Com 4 visíveis, o Pulso causa 3 em cada uma. Com 2 ou 3, causa 1 em cada. Com apenas uma, causa 2. Sem alvo visível, causa 2 no Guardião. Use no máximo uma carga por rodada.']
  ];
  const i=Math.min(TUTP,lessons.length),last=i===lessons.length;
- const [title,sub,text,choices,correct,wrong,right]=last?['Pronto para o duelo','Beta 21  ·  Duelos dos Reinos','No campo, toque em ☰ para consultar as ações, as reações e a reserva. Em vantagem elemental, cada '+RULE21.charge+' de ataque acumulado rende +1 de dano. Reabra estas lições pelo botão ❔ no lobby.']:lessons[i];
+ const [title,sub,text,choices,correct,wrong,right]=last?['Pronto para o duelo','Beta 22  ·  Academia dos Reinos','No campo, toque em ☰ para consultar as ações, as reações e a reserva. Em vantagem elemental, cada '+RULE21.charge+' de ataque acumulado rende +1 de dano. Reabra estas lições pelo botão ❔ no lobby.']:lessons[i];
  A.replaceChildren();
  const {part,btn,dialog}=panel21(title,sub,A);
  dialog.classList.add('lesson21');
@@ -31,7 +31,9 @@ function tutorialScreen(A){
  const finish=()=>{welcome21=false;PF.learn21=1;PF.tutd=1;pfSave();scr='lobby';msg='';render()};
  const next=()=>{TUTP++;render()};
  if(last){
-  btn('Jogar com rodadas',()=>{finish();start21()},'gold');
+  btn('Iniciar os três treinos',()=>{finish();school22()},'gold');
+  btn('Conhecer o lobby',()=>{finish();tour22()});
+  btn('Jogar com rodadas',()=>{finish();start21()});
   btn('Repetir tutorial',()=>{TUTP=0;render()});
   btn('Tutorial clássico · Torre e Ascensão',()=>{welcome21=false;PF.learn21=1;PF.tutd=1;pfSave();classicLessons21=true;TUTP=0;render()});
   btn('Ir para o lobby',finish,'quiet');return

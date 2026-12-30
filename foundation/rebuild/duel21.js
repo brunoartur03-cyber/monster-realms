@@ -1,5 +1,10 @@
 // Shared by the browser, the AI and balance21. Never branch on human vs AI in the rules.
-const RULE21={cap:2,bank:2,lp:16,charge:30};
+// Node receives a private environment per match. The guest build embeds
+// the same function body in its existing game scope.
+function duelCore22(env){
+ const {G,AU,C,draw,shuffleA,ascTurn,clean,atk,guard,ready,canHitG,need,vt,attack,summon,cast,hit,mult}=env;
+ // BEGIN_SHARED
+const RULE21={cap:2,bank:2,lp:16,charge:20};
 const REACT21=[
  ['Barreira',1,'Reduz o dano em 2.'],
  ['Proteção ancestral',2,'A criatura sobrevive ao golpe com pelo menos 1 de vida.'],
@@ -9,9 +14,9 @@ const REACT21=[
  ['Reflexão',2,'Devolve metade do dano, arredondada para cima.']
 ];
 function open21(first,cap=RULE21.cap){
- G.r21={round:0,first,cap,phase:'swap',passes:0,seq:0,history:[],wait:null};
+ G.r21={lp:G.fast22?12:RULE21.lp,round:0,first,cap,phase:'swap',passes:0,seq:0,history:[],wait:null};
  G.tc=0;G.t=first;G.toss=null;
- for(const p of G.p)Object.assign(p,{hp:RULE21.lp,bank:0,used:0,reactions:0,swapped:false,reacted:false})
+ for(const p of G.p)Object.assign(p,{hp:G.r21.lp,bank:0,used:0,reactions:0,swapped:false,reacted:false})
 }
 function mull21(i){
  const hand=G.p[i].hand;
@@ -76,14 +81,21 @@ function options21(i,t){
  return REACT21.map((_,k)=>k).filter(k=>!(p.reactions&(1<<k))&&REACT21[k][1]<=p.bank&&
   (t||![1,2,4].includes(k))&&(k!==4||p.hand.length<8))
 }
+function blocked22(power,shield,dst){
+ // A reinforced guard can fully stop a blow. Ordinary armor retains chip damage.
+ return Math.max(dst.def||dst.gb>0?0:1,power-Math.max(0,shield))
+}
 function forecast21(m,t,k=-1,commit=false){
+ const elements=[];
  const damage=(src,dst)=>{
   const p=G.p[G.p[0].f.includes(src)?0:1];
   const a=atk(src),up=mult(C[src.id].e,C[dst.id].e)>1;
   const charge=(p.mrElementCharge||0)+(up?a:0);
   if(commit)p.mrElementCharge=charge%RULE21.charge;
   const shield=Math.max(0,guard(dst)-(G.r21.round>=7?1:0));
-  return Math.max(1,a+Math.floor(charge/RULE21.charge)-shield)
+  const bonus=up?Math.floor(charge/RULE21.charge):0;
+  if(up)elements.push({attacker:src===m,bonus,charge:charge%RULE21.charge});
+  return blocked22(a,shield,dst)+bonus
  };
  const raw=t?damage(m,t):atk(m);
  let dmg=raw,counter=t?damage(t,m):0;
@@ -92,11 +104,11 @@ function forecast21(m,t,k=-1,commit=false){
  if(k===2)counter+=2;
  if(k===5)counter+=Math.ceil(dmg/2);
  if(k===3||k===4)dmg=counter=0;
- return {dmg,counter,overflow:t?Math.max(0,dmg-t.hp):0,th:(t?t.hp:G.p[1-G.t].hp)-dmg,mh:m.hp-counter,spike:0,loss:t?Math.max(0,dmg-t.hp):0,self:0}
+ return {elements,dmg,counter,overflow:t?Math.max(0,dmg-t.hp):0,th:(t?t.hp:G.p[1-G.t].hp)-dmg,mh:m.hp-counter,spike:0,loss:t?Math.max(0,dmg-t.hp):0,self:0}
 }
 function answer21(m,t,i){
  const a=options21(i,t),f=forecast21(m,t);
- if(!a.length)return -1;
+ if(!a.length||i===1&&G.mrDifficulty==='easy'&&!G.room22&&(G.lesson22||G.r21.round<4))return -1;
  const has=k=>a.includes(k);
  if(!t){
   if(has(0)&&f.dmg<=2)return 0;
@@ -127,7 +139,8 @@ function strike21(k){
  if(k!==3&&k!==4){
   r.damage=forecast21(m,t,k,true);
   attack(i,m,{s:1-i,m:t});
-  note21(name+' · −'+r.damage.dmg+' / retorno −'+r.damage.counter+(k<0?'':' · '+REACT21[k][0]));
+  const elemental=r.damage.elements.map(e=>(e.attacker?'Golpe':'Revide')+' ✦ '+(e.bonus?'+1 · ':'')+e.charge+'/'+RULE21.charge).join(' · ');
+  note21(name+' · −'+r.damage.dmg+' / retorno −'+r.damage.counter+(k<0?'':' · '+REACT21[k][0])+(elemental?' · '+elemental:''));
   r.damage=null
  }else note21(name+' · '+REACT21[k][0]);
  next21(false);return true
@@ -148,11 +161,11 @@ function step21(x,auto=false){
  switch(x.k){
  case 'hit':{
   const target=x.b<0?null:G.p[1-i].f[x.b];r.wait={...x,m,target};
-  if(!auto&&i===1&&options21(0,target).length)return true;
+  if(!auto&&(i===1||G.room22)&&options21(1-i,target).length)return true;
   return strike21(answer21(m,target,1-i))
  }
  case 'pass':note21(who+' passou.');break;
- case 'pulse':p.pulse=true;AU[i][0]++;if(!i)inc("ab");mrCineEvent("skill",i,null,CHS[i?OPP:CHR].el);{
+ case 'pulse':p.pulse=true;AU[i][0]++;if(!G.room22){if(!i)inc("ab");mrCineEvent("skill",i,null,CHS[i?OPP:CHR].el)}{
    const visible=G.p[1-i].f.filter(m=>!m.veil);
    if(visible.length>=2)for(const target of visible)hit({s:1-i,m:target},visible.length>=4?3:1);
    else hit({s:1-i,m:visible[0]||null},2)
@@ -162,7 +175,7 @@ function step21(x,auto=false){
   const id=p.hand[x.h],c=C[id];
   if(c.t==='m')summon(i,x.h,!!x.def);
   else{const spent=Math.min(p.bank,c.c);p.bank-=spent;p.ess+=spent;cast(i,x.h,x.t||null)}
-  note21(who+' · '+c.n);break
+  note21(who+' · '+c.n+(c.t==='s'?' · '+c.x:''));break
  }}
  next21(x.k==='pass');return true
 }
@@ -180,7 +193,8 @@ function choose21(i,style='normal'){
   if(!t)return e.hp<=n?500:n*(rush?2:1.18);
   return Math.min(n,t.hp)*1.4+(t.hp<=n?6+atk(t):0)+(control?1:0)
  }
- if(!p.pulse&&AU[i][0]<2){
+ if(easy&&r.phase==='fight'&&p.used>=1&&r.round<=5)return best;
+ if(!p.pulse&&AU[i][0]<2&&(!easy||r.round>=5)){
   const t=strongest(e.f.filter(m=>!m.veil));
   if(e.f.length>=4||e.f.length<=2&&t&&t.hp<=2||!t&&(e.hp<=2||r.round>=6)||r.round>8)bid(!t&&e.hp<=2?500:8,{k:'pulse'})
  }
@@ -189,15 +203,17 @@ function choose21(i,style='normal'){
   if(c.t==='m'){
    if(!prep||p.f.length>=4)continue;
    const b=mrBalanceCard(id);
+   if(easy&&p.f.length>=2&&r.round<=4)continue;
    bid(3+b.a*1.15+b.h*.6+b.g*.65-c.c*.35+(b.sd||0)+(b.sg||0)+(b.ab?1:0),{k:'play',h,def:p.f.length>=2&&b.g>=2&&control});continue
   }
+  if(easy&&r.round<3)continue;
   const role=mr16Spell(id),dmg={chm:2,rai:3,gel:2,pil:4,dre:2,mr16spark:1}[role];
   if(need(id)){
    for(const t of vt(i,id)){
     const m=t.m;
     let s=0;
     if(dmg)s=damage(m,dmg)+(m&&role==='gel'&&!m.frozen?2:0);
-    else if(role==='luz')s=Math.min(4,m?m.mh-m.hp:RULE21.lp-p.hp)*(m?1.6:1.25);
+    else if(role==='luz')s=Math.min(4,m?m.mh-m.hp:G.r21.lp-p.hp)*(m?1.6:1.25);
     else if(role==='mr16ward')s=m.hp<m.mh?3:0;
     else if(role==='fur')s=ready(m)&&!m.def?5:1;
     else if(role==='mal')s=atk(m)>=2?4:0;
@@ -211,7 +227,7 @@ function choose21(i,style='normal'){
    else if(role==='nev')s=e.f.filter(m=>!m.frozen&&!m.acted).length*3;
    else if(role==='ing')s=damage(null,3);
    else if(role==='uiv'||role==='mr16rally')s=p.f.length*2;
-   else if(role==='ben')s=Math.min(3,RULE21.lp-p.hp)+p.f.reduce((v,m)=>v+Math.min(m.mh-m.hp,3),0);
+   else if(role==='ben')s=Math.min(3,r.lp-p.hp)+p.f.reduce((v,m)=>v+Math.min(m.mh-m.hp,3),0);
    bid(s,{k:'play',h})
   }
  }
@@ -219,6 +235,7 @@ function choose21(i,style='normal'){
   const m=p.f[a];
   if(prep&&m.def&&m.bt!==G.tc&&m.pmv!==G.tc&&!m.stuck&&(!e.f.length||p.f.length<3)){bid(4,{k:'shift',a});continue}
   if(!can21(i,m))continue;
+  if(easy&&e.f.length&&r.round===1)continue;
   if(!e.f.length){bid(e.hp<=atk(m)?800:6+atk(m)*1.5,{k:'hit',a,b:-1});continue}
   for(let b=0;b<e.f.length;b++){
    const t=e.f[b],f=forecast21(m,t);
@@ -228,3 +245,8 @@ function choose21(i,style='normal'){
  }
  return best
 }
+
+ // END_SHARED
+ return {open21,step21,swap21,round21,strike21,options21}
+}
+module.exports=duelCore22;

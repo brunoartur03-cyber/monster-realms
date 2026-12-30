@@ -9,7 +9,7 @@ function patchTitans(html){
  function before(s,t){replace(s,t+'\n'+s)}
  before('const wakePowers=',read('titans19.js')+'\n'+read('mobile191.js'));
  before('</body>','<style>'+read('titans19.css')+read('mobile191.css')+'</style>');
- replace('MONSTER REALMS　/　18','MONSTER REALMS　/　21');
+ replace('MONSTER REALMS　/　18','MONSTER REALMS　/　22');
  replace('function ascQuick(key=G?.quick){','function ascQuick(key=G?.quick,duel=!!G?.titanDemo&&scr==="game"){');
  replace('ascLoan={deck,ids:[],quick:key};','ascLoan={deck,ids:[],quick:key,demo:duel?titanStage(key):null};');
  before('OEL=CHS[OPP].el;if(TH){setGd();setTheme()}','if(ascLoan?.demo)OPP=ascLoan.demo.guardian;');

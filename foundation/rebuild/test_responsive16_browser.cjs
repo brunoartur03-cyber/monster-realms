@@ -130,6 +130,7 @@ async function main(){
    }
    assert.deepEqual(external,[],engine+' external requests');assert.deepEqual(errors,[],engine+' page errors');
    await require("./test_shop21_browser.cjs")(browser,origin,engine);
+   if(engine==="Chromium")await require("./test_academy22_browser.cjs")(browser,origin);
    await context.close();await browser.close();browser=null;
   }
  }finally{if(browser)await browser.close();if(server)await new Promise(r=>server.close(r));fs.rmSync(dir,{recursive:true,force:true})}

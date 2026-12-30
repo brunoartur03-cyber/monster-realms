@@ -34,25 +34,25 @@ function titanResult(g){
 }
 // The same pairing rules and cap apply to both seats. No sort or mutation during previews.
 function titanMatch(p,c,skip){
- if(!G||!G.mrDifficulty||G.guide||G.online||p.linkTurn===G.tc||c.t!=='m'||c.c===3)return null;
- return p.f.find(m=>m!==skip&&m.hp>0&&!m.dead&&(c.c>=4?C[m.id].c<=2:C[m.id].c>=4))
+ if(!G||!G.mrDifficulty||G.guide||G.online||p.linkTurn===G.tc||c.t!=='m'||c.c===3||c.c===0)return null;
+ return p.f.find(m=>m!==skip&&m.hp>0&&!m.dead&&(c.c>=4?C[m.id].c>=1&&C[m.id].c<=2:C[m.id].c>=4))
 }
 function titanPair(i,m,id){
  if(!m||m.id!==id||m.dead||m.hp<=0)return;
  const p=G.p[i],c=C[id],other=titanMatch(p,c,m);
  if(!other)return;
  p.linkTurn=G.tc;
- const guardLink=c.c>=4;
- if(guardLink){other.gb++;m.gb++}else heal({s:i,m:null},1);
+ other.gb++;m.gb++;
+ healCard22(i,1,'Baluarte +1 de defesa à dupla · Sopro vital');
  for(const unit of [m,other])unit.link19=G.tc;
- G.link19={i,tc:G.tc,label:guardLink?'Baluarte · +1 de defesa à dupla':'Sopro vital · cura 1 do Guardião'};
+ G.link19={i,tc:G.tc,label:'Baluarte +1 de defesa à dupla · Sopro vital +1 LP (até o limite)'};
  mrCineEvent('skill',i,other,c.e)
 }
 function titanHint(c,m,context){
- if(c.t!=='m'||c.c===3)return '';
- const rule=c.c>=4?'Baluarte · Com um aliado de custo 1 ou 2, a dupla recebe +1 de defesa até seu próximo turno.':'Sopro vital · Com um aliado de custo 4 ou mais, cura 1 do seu Guardião.';
+ if(c.t!=='m'||c.c===3||c.c===0)return '';
+ const rule='Baluarte + Sopro vital · Ao juntar custo 1 ou 2 com custo 4 ou mais, em qualquer ordem, ambos ganham +1 de defesa até o início do seu próximo turno ou rodada e o Guardião recupera 1 LP até o limite.';
  const now=!m&&context?.kind==='battle'&&G.t===0&&titanMatch(G.p[0],c);
- return ' '+(now?'✦ Par em campo! ':'')+rule+' Uma dupla por turno.'
+ return ' '+(m?.link19!=null&&m.gb>0&&m.link19===G.p.find(p=>p.f.includes(m))?.linkTurn?'✦ Dupla ativada! ':now?'✦ Par em campo! ':'')+rule+' Uma dupla por turno.'
 }
 function titanStage(key){return campaignStage(REALMS.findIndex(r=>r[0]===ascBook[key][4].e)*3+2)}
 function titanTraining(stage){

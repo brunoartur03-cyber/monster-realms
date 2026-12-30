@@ -1,0 +1,28 @@
+body{height:min(var(--visible22,100dvh),100dvh)!important;background-color:#0a1022}
+#app{max-height:min(var(--visible22,100dvh),100dvh)}
+body .d21-shade{height:min(var(--visible22,100dvh),100dvh);bottom:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.d21-sheet{min-width:0;overscroll-behavior:contain;touch-action:pan-y}
+#app .mr16-board .sw{background-color:#171530}
+#app .mr16-board.immersive .sw{background-image:var(--realm-bg,radial-gradient(#4a3868,#151832));background-size:cover}
+#app .mr16-board.immersive .sw canvas{background:transparent}
+#app .d21 .bub:has(.coach22){padding:0!important;max-height:none!important;z-index:7}
+#app .coach22{width:100%;display:block;font:700 13px system-ui;background:#2f2346;color:#ffe298;border:1px solid #ce9d50;min-height:35px;padding:5px;border-radius:8px}
+#effects22{position:fixed;z-index:9550;pointer-events:none;top:18%;left:50%;transform:translateX(-50%);width:min(89%,420px);text-align:center}
+#effects22 div{background:#0d1b32ed;color:#bcffea;border:1px solid #70daba;border-radius:12px;margin-top:4px;padding:7px;font:650 13px system-ui;box-shadow:0 3px 14px #0007}
+.fix22{position:fixed;top:20%;z-index:20000;left:25%;width:50%;background:#ffe297;color:#141c34;padding:14px}
+.res22{border-radius:12px;background:#111a30;color:#ece7fd;border:1px solid #a082cf;padding:9px;margin:0 0 8px}
+.res22 summary{font-weight:bold;color:#ffe4a0;cursor:pointer;padding:6px}
+.res22 div{display:flex;align-items:center;gap:8px;font-size:14px;margin:4px}
+.res22 img{width:46px;height:42px;object-fit:contain}
+.res22 button{width:100%;padding:10px;background:#ffdf91;color:#201334}
+.d21-shade.tour22{background:transparent;overflow:hidden}
+.tour22 .d21-sheet{position:relative;z-index:2;max-height:calc(100% - 92px)}
+.tour22.high .d21-sheet{align-self:end}
+.tour22.low .d21-sheet{align-self:start}
+.marker22{position:fixed;box-shadow:0 0 0 3px #ffcc68,0 0 0 200vmax #030612cc;border-radius:12px;pointer-events:none}
+.d21-sheet input{font:700 18px system-ui;width:100%;color:white;background:#0d1322;border:1px solid #b29ade;padding:12px;border-radius:9px;text-transform:uppercase;letter-spacing:3px}
+.d21-sheet .code22{font:700 26px monospace;letter-spacing:4px;text-align:center;background:#121c34;border:1px solid #b29ade;padding:12px;user-select:all;-webkit-user-select:all}
+@media(max-height:530px) and (orientation:portrait){
+ #app .mr16-board.immersive .sw{min-height:125px!important}
+ #app .mr16-board{overflow-y:auto!important;scroll-padding-bottom:10px}
+}
